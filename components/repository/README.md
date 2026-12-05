@@ -1,10 +1,14 @@
 # Components
 
-Reusable templates for your notes that stay up to date. Write a component once in Markdown, give it different arguments in each note and edit it to update every note that uses it.
+Reusable templates for your notes that stay up to date. Write a component once in Markdown and give it different arguments in each note. Edit it and every note that uses it updates.
+
+Components are like templates with variables that don't go stale. A normal template is copied into a note once and never changes again. A component keeps its output in sync with its template, so you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
+
+Use components for book and movie cards, people and contact cards, meeting headers, project status blocks, callouts, badges, footers and any snippet you repeat across notes.
 
 ## Define a component
 
-Run **New component** from the command palette. It makes a note in a `Components` folder, which you rename to what it's for, like `BookCard`. A component's name starts with a capital letter and has no spaces.
+Run **New component** from the command palette. It makes a note in a `Components` folder which you rename to what it's for, like `BookCard`. A component's name starts with a capital letter and has no spaces.
 
 Write the component as a note with default values in front matter:
 
@@ -16,7 +20,7 @@ rating: 0
 **{title}** · {rating}/5
 ```
 
-Variables are a lowercase/snake case word surrounded by braces `{}`.
+Variables are a lowercase or snake case word surrounded by braces `{}`. Front matter properties give them default values.
 
 ## Use a component
 
@@ -33,7 +37,7 @@ BookCard: title: Dune rating: 5
 **Dune** · 5/5
 ```
 
-Change a value and output is updated. Edit the `BookCard` component/template definition and every note that uses it is updated.
+Change a value and output is updated. Edit the `BookCard` component and every note that uses it is updated.
 
 ## Multi-line output
 
@@ -56,10 +60,17 @@ If your template contains any empty lines, for example...
 
 ## Why Components
 
-- **It's plain Markdown.** What a component writes is in your note, so it reads the same on your phone, in other apps, on GitHub and in search, even without Components
-- **No code.** A component is a note
+- **It's plain Markdown.** What a component writes is in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
+- **No code.** A component is a note. There's no scripting or template language to learn
 - **One place to change.** Edit a component once and every note that uses it updates
+- **Works on mobile.** Components runs on desktop, iPhone, iPad and Android
 
-## Advanced Usage
+## Components compared to templates
 
-Components is part of [Raindown](https://raindown.dev), which outputs tables, tables of contents, lists and charts into your notes too, and runs components written in JavaScript or Ruby. **Raindown** does everything Components does and more, so Components turns itself off when Raindown's enabled.
+Obsidian's core Templates plugin and Templater insert a template into a note once. After that the note and the template are separate and editing the template changes nothing. Components keeps each note linked to its component. It's closer to transclusion or an embed, except the output is real Markdown saved in the note rather than a view of another file.
+
+Use a template for a note's starting structure. Use a component for a block that should look the same everywhere it's used.
+
+## Advanced usage
+
+Components is part of [Raindown](https://raindown.dev), which also outputs tables, tables of contents, lists and charts into your notes and runs components written in JavaScript or Ruby. **Raindown** does everything Components does and more, so Components turns itself off when Raindown's enabled.
