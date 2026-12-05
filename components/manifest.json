@@ -2,7 +2,7 @@
   "id": "components",
   "name": "Components",
   "minAppVersion": "1.4.0",
-  "description": "Reusable blocks for your notes, like templates that stay up to date: write a component once in Markdown, give it different values in each note, and edit it to update every note that uses it.",
+  "description": "Reusable templates that stay up to date. Write a block once in Markdown with variables and use it in any note. Edit it to update every note. For cards, callouts, headers and snippets.",
   "author": "Raindown",
   "authorUrl": "https://raindown.dev",
   "isDesktopOnly": false
