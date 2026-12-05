@@ -58,6 +58,31 @@ If your template contains any empty lines, for example...
 <!-- :BookCard -->
 ```
 
+## Conditions and loops
+
+A component can show a part only when a variable has a value:
+
+```md
+**{title}**<{ if: author }> by {author}<{ :if }>
+```
+
+An empty variable is false, so `BookCard: title: Dune` leaves the author out.
+
+A component can repeat a part for each item in a list. Give the list in front matter:
+
+```md
+---
+genres: [Science fiction, Classic]
+---
+
+**{title}**
+<{ for: genre in: genres }>
+- {genre}
+<{ :for }>
+```
+
+Lists are only read from front matter for now. A list written in a note like `genres: [Drama]` is read as text.
+
 ## Why Components
 
 - **It's plain Markdown.** What a component writes is in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
