@@ -107,6 +107,8 @@ Lists are only read from front matter for now. A list written in a note like `ge
 
 ## Components compared to templates and embeds
 
+Put simply, components are like embeds (`![[Footer]]`) that take arguments. They write their output into the note itself, so the note reads the same in any app and on GitHub.
+
 - **Templates and Templater** set up a new note. They're copied in once, which is right for a daily note or a meeting note you don't want to change later. Use a component for a block inside notes that should look the same everywhere
 - **Embeds** like `![[Footer]]` stay up to date but take no arguments. What they show isn't in the note itself
 - **Dataview** stays up to date but needs a query or code. Its results only show inside Obsidian
