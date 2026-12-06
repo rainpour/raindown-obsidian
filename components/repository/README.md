@@ -39,6 +39,21 @@ BookCard: title: Dune rating: 5
 
 Change a value and output is updated. Edit the `BookCard` component and every note that uses it is updated.
 
+## Use a note's properties
+
+Pass a property from the note's front matter by putting its name in braces:
+
+```md
+---
+rating: 4
+---
+
+BookCard: title: Dune rating: {rating}
+**Dune** · 4/5
+```
+
+Change the property and the component updates.
+
 ## Multi-line output
 
 If your template contains any empty lines, for example...
