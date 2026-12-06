@@ -1,6 +1,6 @@
 # Ruby without Asyncify
 
-How the plugin's module for JSPI was worked out and timed: Ruby 4.0 in WebAssembly with setjmp from WebAssembly exception handling, pointers spilled to the stack in memory for garbage collection, and Fibers as JSPI's stacks, rather than Asyncify, which instruments most of Ruby's C so it can unwind and rewind the stack. Its patch is [wasm/patches/jspi](../../patches/jspi), which `scripts/ruby_wasm.rb --jspi` builds the module with, and `bin/build` puts it in `main.js` beside Asyncify's, which the worker uses where the engine hasn't got JSPI, like Safari.
+How the plugin's module for JSPI was worked out and timed: Ruby 4.0 in WebAssembly with setjmp from WebAssembly exception handling, pointers spilled to the stack in memory for garbage collection, and Fibers as JSPI's stacks, rather than Asyncify, which instruments most of Ruby's C so it can unwind and rewind the stack. Its patch is [wasm/patches/jspi](../../patches/jspi), which `scripts/ruby_wasm.rb` builds the module with, and `bin/build` puts it in `main.js` on its own now Safari has JSPI too.
 
 ## How it compares
 
