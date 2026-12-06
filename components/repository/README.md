@@ -113,8 +113,6 @@ Put simply, components are like embeds (`![[Footer]]`) that take arguments. They
 - **Embeds** like `![[Footer]]` stay up to date but take no arguments. What they show isn't in the note itself
 - **Dataview** stays up to date but needs a query or code. Its results only show inside Obsidian
 
-A component takes arguments and stays in sync. Its output is real Markdown saved in the note.
-
 ## Advanced usage
 
 Components is part of [Raindown](https://raindown.dev), which also outputs tables, tables of contents, lists and charts into your notes and runs components written in JavaScript or Ruby. **Raindown** does everything Components does and more, so Components turns itself off when Raindown's enabled.
