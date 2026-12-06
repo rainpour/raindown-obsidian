@@ -19,7 +19,8 @@
 #      wasi-sdk and Binaryen downloaded into build/runtime, or WASI_SDK_PATH and BINARYEN.
 #   5. scripts/smoke.js runs main.js's worker on test/vault, with Node, and checks it wrote back what step 1 did, and
 #      scripts/jumps.js checks Ruby's jumps in the module are native Ruby's, with each module, the one without Asyncify
-#      with Node 26's JSPI. They're skipped without Node, except in CI.
+#      with Node 26's JSPI. scripts/together.js then runs Components and Blocks and Lists on one vault and checks none
+#      loses the others' writes. They're skipped without Node, except in CI.
 # Releases are built by CI, with Raindown at RAINDOWN_VERSION, and main.js isn't committed.
 # ruby.wasm's WASI build and npm package are downloaded into build/runtime, or are RUBY_WASI and RUBY_NPM, and its
 # modules are built there, or are RUBY_WASM and RUBY_WASM_JSPI, with rbwasm and the js gem from wasm/Gemfile.
@@ -308,6 +309,7 @@ if ENV['CI'] || system('node', '--version', out: File::NULL, err: File::NULL)
   run(*MISE, 'node', File.join(ROOT, 'scripts', 'jumps.js'), wasm, browser_bundle, STAGE)
   run('node', File.join(ROOT, 'scripts', 'smoke.js'))
   run(*MISE, 'node', File.join(ROOT, 'scripts', 'jumps.js'), wasm_jspi, browser_bundle, STAGE)
+  run('node', File.join(ROOT, 'scripts', 'together.js'))
 else
   puts 'Smoke test skipped: no Node, which CI runs it with'
 end
