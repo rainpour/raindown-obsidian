@@ -8,7 +8,7 @@ Use components for cards, callouts, disclaimers, headers, footers, navigation, p
 
 ## Define a component
 
-Run **New component** from the command palette. It makes a note in a `Components` folder which you rename to what it's for, like `BookCard`. A component's name starts with a capital letter and has no spaces.
+Run **New component** from the command palette. It makes a note in a `Components` folder which you rename to what it's for, like `MovieReview`. A component's name starts with a capital letter and has no spaces.
 
 Write the component as a note with default values in front matter:
 
@@ -27,17 +27,17 @@ Variables are a lowercase or snake case word surrounded by braces `{}`. Front ma
 In any note write the component's name followed by a `:` then any arguments like so:
 
 ```md
-BookCard: title: Dune rating: 5
+MovieReview: title: Dune rating: 5
 ```
 
 The component will produce output beneath based on the template you defined:
 
 ```md
-BookCard: title: Dune rating: 5
+MovieReview: title: Dune rating: 5
 **Dune** · 5/5
 ```
 
-Change a value and output is updated. Edit the `BookCard` component and every note that uses it is updated.
+Change a value and output is updated. Edit the `MovieReview` component and every note that uses it is updated.
 
 ## Use a note's properties
 
@@ -48,7 +48,7 @@ Pass a property from the note's front matter by putting its name in braces:
 rating: 4
 ---
 
-BookCard: title: Dune rating: {rating}
+MovieReview: title: Dune rating: {rating}
 **Dune** · 4/5
 ```
 
@@ -66,11 +66,11 @@ If your template contains any empty lines, for example...
 ...then the component needs to be used with HTML comment syntax so that the component can tell where its output starts and ends. So that multi-line output becomes:
 
 ```md
-<!-- BookCard: title: Dune rating: 5 -->
+<!-- MovieReview: title: Dune rating: 5 -->
 **Dune**
 
 5/5
-<!-- :BookCard -->
+<!-- :MovieReview -->
 ```
 
 ## Conditions and loops
@@ -78,10 +78,10 @@ If your template contains any empty lines, for example...
 A component can show a part only when a variable has a value:
 
 ```md
-**{title}**<{ if: author }> by {author}<{ :if }>
+**{title}**<{ if: director }> by {director}<{ :if }>
 ```
 
-An empty variable is false, so `BookCard: title: Dune` leaves the author out.
+An empty variable is false, so `MovieReview: title: Dune` leaves the director out.
 
 A component can repeat a part for each item in a list. Give the list in front matter:
 
