@@ -2,7 +2,7 @@
 
 Reusable templates for your notes that stay up to date. Write a component once in Markdown and give it different arguments in each note. Edit it and every note that uses it updates.
 
-Components are like templates with variables that don't go stale. A normal template is copied into a note once and never changes again. A component keeps its output in sync with its template, so you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
+Components are for the blocks you repeat across notes and want to keep the same. A component keeps every copy in sync with its template. So you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
 
 Use components for book and movie cards, people and contact cards, meeting headers, project status blocks, callouts, badges, footers and any snippet you repeat across notes.
 
@@ -90,11 +90,13 @@ Lists are only read from front matter for now. A list written in a note like `ge
 - **One place to change.** Edit a component once and every note that uses it updates
 - **Works on mobile.** Components runs on desktop, iPhone, iPad and Android
 
-## Components compared to templates
+## Components compared to templates and embeds
 
-Obsidian's core Templates plugin and Templater insert a template into a note once. After that the note and the template are separate and editing the template changes nothing. Components keeps each note linked to its component. It's closer to transclusion or an embed, except the output is real Markdown saved in the note rather than a view of another file.
+- **Templates and Templater** set up a new note. They're copied in once, which is right for a daily note or a meeting note you don't want to change later. Use a component for a block inside notes that should look the same everywhere
+- **Embeds** like `![[Footer]]` stay up to date but take no arguments. What they show isn't in the note itself
+- **Dataview** stays up to date but needs a query or code. Its results only show inside Obsidian
 
-Use a template for a note's starting structure. Use a component for a block that should look the same everywhere it's used.
+A component takes arguments and stays in sync. Its output is real Markdown saved in the note.
 
 ## Advanced usage
 
