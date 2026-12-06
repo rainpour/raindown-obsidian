@@ -1,8 +1,6 @@
 # Components
 
-Reusable templates for your notes that stay up to date. Write a component once in Markdown and give it different arguments in each note. Edit it and every note that uses it updates.
-
-Components are snippets of content you repeat across notes and want to keep the same. A component keeps every copy in sync with its template. So you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
+Components are snippets of Markdown you repeat across notes and want to keep the same. Write a component once and give it different arguments in each note. Edit it and every copy updates, so you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
 
 Use components for cards, callouts, disclaimers, headers, footers, navigation, project status, badges and any snippet you repeat across notes.
 
