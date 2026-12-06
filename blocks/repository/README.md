@@ -2,6 +2,8 @@
 
 Embeds that work outside Obsidian. An embed like `![[Meeting notes#^ship]]` shows the block in Obsidian. Everywhere else it's a bare link: AI agents, GitHub, grep and other Markdown apps see the link and not what it points to.
 
+![On GitHub an embed shows only its link while a block copied by Blocks shows its text](https://raw.githubusercontent.com/rainpour/obsidian-blocks/HEAD/images/3.png)
+
 Blocks writes the block itself into your note as plain Markdown and keeps it up to date. Edit the original and every copy follows.
 
 ## Copy a block

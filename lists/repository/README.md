@@ -1,6 +1,8 @@
 # Live Lists
 
-Index notes that keep themselves up to date. A Bases view or Dataview query shows its results in Obsidian. Everywhere else it's a code block: AI agents, GitHub, grep and other Markdown apps see the query and not what it found.
+Lists that keep themselves up to date. A Bases view or Dataview query shows its results in Obsidian. Everywhere else it's a code block: AI agents, GitHub, grep and other Markdown apps see the query and not what it found.
+
+![A note listing the books in a folder which updates when a book is added](https://raw.githubusercontent.com/rainpour/obsidian-lists/HEAD/images/1.png)
 
 Live Lists writes the list itself into your note as plain Markdown links and keeps it up to date. Add, rename or remove a note and every list it's in follows.
 
@@ -74,7 +76,7 @@ If you'd like a list's end marked so it never runs into the text below it, wrap 
 ## Why Live Lists
 
 - **AI agents read it.** Claude Code, Cursor and other agents read your notes as files. With Live Lists they read your index and not a query they can't run
-- **Git and GitHub show it.** An index note in a repo reads the same on GitHub as it does in Obsidian, and changes to it show up in diffs
+- **Git and GitHub show it.** A list in a repo reads the same on GitHub as it does in Obsidian, and changes to it show up in diffs
 - **Any app shows it.** Other Markdown apps, static site generators and your computer's search all see real links, even without Live Lists installed
 - **Nothing to maintain.** Your index notes and maps of content stay complete as your vault grows
 

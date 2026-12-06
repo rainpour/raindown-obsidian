@@ -2,6 +2,8 @@
 
 Components are snippets of Markdown you repeat across notes and want to keep the same. Write a component once and give it different arguments in each note. Edit it and every copy updates, so you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
 
+![A MovieReview component written once and used three times in a note](https://raw.githubusercontent.com/rainpour/obsidian-components/HEAD/images/1.png)
+
 Use components for cards, callouts, disclaimers, headers, footers, navigation, project status, badges and any snippet you repeat across notes.
 
 ## Define a component
