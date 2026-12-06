@@ -37,9 +37,7 @@ MovieReview: title: Dune rating: 5
 
 Change a value and output is updated. Edit the `MovieReview` component and every note that uses it is updated.
 
-## Use a note's properties
-
-Pass a property from the note's front matter by putting its name in braces:
+Variables work in the note too so you can do:
 
 ```md
 ---
@@ -49,8 +47,6 @@ rating: 4
 MovieReview: title: Dune rating: {rating}
 **Dune** · 4/5
 ```
-
-Change the property and the component updates.
 
 ## Multi-line output
 
