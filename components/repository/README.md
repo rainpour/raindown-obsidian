@@ -4,7 +4,7 @@ Reusable templates for your notes that stay up to date. Write a component once i
 
 Components are for the blocks you repeat across notes and want to keep the same. A component keeps every copy in sync with its template. So you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
 
-Use components for book and movie cards, people and contact cards, meeting headers, project status blocks, callouts, badges, footers and any snippet you repeat across notes.
+Use components for cards, callouts, disclaimers, headers, footers, navigation, project status, badges and any snippet you repeat across notes.
 
 ## Define a component
 
