@@ -1,0 +1,7 @@
+---
+title: Note
+---
+
+**{title}**
+
+<{ :slot }>
