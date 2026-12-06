@@ -211,10 +211,17 @@ class RaindownEngine {
   }
 
   // The note's front matter, as [path, front matter], when Obsidian's read it, which is {} without any, so Raindown
-  // needn't read it, which takes as long as a list: of thousands of notes.
+  // needn't read it, which takes as long as a list: of thousands of notes. The #tags in its text are among its tags
+  // as Raindown reads them itself.
   frontMatter(path) {
     const cache = path.endsWith('.md') && this.app.metadataCache?.getCache(path);
-    return cache ? [[path, cache.frontmatter ?? {}]] : [];
+    if (!cache) return [];
+
+    const frontMatter = cache.frontmatter ?? {};
+    const inline = (cache.tags ?? []).map(({ tag }) => tag.replace(/^#/, ''));
+    if (!inline.length) return [[path, frontMatter]];
+
+    return [[path, { ...frontMatter, tags: [...new Set([...[frontMatter.tags ?? []].flat(), ...inline])] }]];
   }
 
   async readFile(path, files) {

@@ -233,17 +233,18 @@ const bytes = (text) => new TextEncoder().encode(text);
 
 test("sends Raindown the vault's files it reads while Ruby starts, with the front matter Obsidian's read, leaving out others", async () => {
   const { vault } = fakeVault({
-    'note.md': '# A', 'data/a.csv': 'a', '.raindown/shout.rb': 'class Shout', '.obsidian/app.json': '{}', '.git/HEAD.md': 'x', 'a.png': 'png'
+    'note.md': '# A', 'notes/c.md': '#b #a', 'data/a.csv': 'a', '.raindown/shout.rb': 'class Shout', '.obsidian/app.json': '{}', '.git/HEAD.md': 'x', 'a.png': 'png'
   });
   const Worker = fakeWorker(() => ({ ready: true }));
-  const metadataCache = { getCache: (file) => (file === 'note.md' ? { frontmatter: { tags: ['a'] } } : null) };
+  const caches = { 'note.md': { frontmatter: { tags: ['a'] } }, 'notes/c.md': { tags: [{ tag: '#b' }, { tag: '#a' }], frontmatter: { tags: 'a' } } };
+  const metadataCache = { getCache: (file) => caches[file] ?? null };
   const engine = new RaindownEngine({ vault, metadataCache }, { runtime: fakeRuntime, Worker });
 
   await engine.start();
   const [started, { type, files, frontMatters }] = Worker.made[0].sent;
   assert.deepEqual([started.type, started.files, started.loadPaths], ['start', undefined, ['/engine']]);
-  assert.deepEqual([type, files.map(([file]) => file).sort()], ['vault', ['.raindown/shout.rb', 'data/a.csv', 'note.md']]);
-  assert.deepEqual(frontMatters, { 'note.md': { tags: ['a'] } });
+  assert.deepEqual([type, files.map(([file]) => file).sort()], ['vault', ['.raindown/shout.rb', 'data/a.csv', 'note.md', 'notes/c.md']]);
+  assert.deepEqual(frontMatters, { 'note.md': { tags: ['a'] }, 'notes/c.md': { tags: ['a', 'b'] } });
 
   await engine.fileChanged('notes/b.md');
   await engine.fileChanged('a.png');
