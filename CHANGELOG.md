@@ -53,6 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Markdown Components write back, rather than failing to load Commonmarker, which the plugin hasn't got, with Raindown's next release
 
+- Turning on Raindown turns off Components and Blocks and Live Lists straight away and not at the next restart
+- Raindown keeps the components in a vault's `Components` folder that Components made
+- A note opened with its cursor on a directive still updates when the notes it lists or copies change
+- Links in lists to notes with spaces in their names work on GitHub too
 - Deleting a row deletes its `|+` rows too
 - Enter on a table's delimiter row no longer splits the table
 - A Ruby node that rescues an exception, breaks out of a block or throws thousands of times no longer slows to a stop, or fails with `stack level too deep`

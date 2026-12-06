@@ -560,6 +560,27 @@ test("waits to write back while the cursor's on a directive's line, then writes 
   assert.equal(asked.length, 1);
 });
 
+test("writes back another note's change with the cursor resting on a directive but waits while it's typed", async () => {
+  const editor = fakeEditor('List: folder: Books\n');
+  const { raindown, file } = await plugin({ editor });
+  const asked = [];
+  raindown.raindown = async ({ markdown }) => { asked.push(markdown); return { output: markdown, warnings: '' }; };
+  editor.cursor = { line: 0, ch: 0 };
+
+  await raindown.writeBack(file, { force: true });
+  raindown.timers.set(file.path, 1);
+  await raindown.writeBack(file, { force: true });
+  assert.equal(asked.length, 1);
+});
+
+test('turns off the editions already running when Raindown is turned on', async () => {
+  const stepped = [];
+  const editions = Object.fromEntries(['components', 'blocks', 'lists'].map((id) => [id, { stepAside: () => stepped.push(id) }]));
+  const raindown = new RaindownPlugin({ ...(await plugin()).raindown.app, plugins: { plugins: editions, enabledPlugins: new Set() } });
+  await raindown.onload();
+  assert.deepEqual(stepped, ['components', 'blocks', 'lists']);
+});
+
 test("writes back on Enter on a held directive's line, and leaves Enter alone elsewhere", async () => {
   const editor = fakeEditor("# A\n<!-- table: 'abc/test.csv' -->\n<!-- :table -->\n");
   const { raindown, file } = await plugin({ content: '', editor });

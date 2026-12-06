@@ -50,7 +50,7 @@ module RaindownEngine
   # Whether the note's a Markdown Component, in Components' folder, which Obsidian shows, whose template's left as it's
   # written, as writing it back would write its directives, rather than leaving them for each note that uses it.
   def component?(path)
-    File.dirname(path) == File.join('/vault', Raindown.edition.folder) && Raindown::MarkdownNodes.file?(path)
+    Raindown.edition.folders.any? { File.dirname(path) == File.join('/vault', it) } && Raindown::MarkdownNodes.file?(path)
   end
 
   def dated(value)

@@ -9,6 +9,7 @@
 const EDITIONS = {
   full: {
     name: 'full', title: 'Raindown', folder: '.raindown', components: /\/([A-Z]\w*)\.(?:rb|js|mjs|md|rd)$/, full: true,
+    componentFolders: ['Components', '.raindown'],
     directives: ['Block', 'List', 'chart', 'endpoint', 'for', 'if', 'list', 'schema', 'table', 'toc']
   },
   components: {
@@ -19,5 +20,8 @@ const EDITIONS = {
 };
 // The one this is, which bin/build names.
 const BUILT = 'full';
+
+// Raindown also reads Markdown Components from Components so turning it on keeps Components' own.
+for (const edition of Object.values(EDITIONS)) edition.componentFolders ??= [edition.folder];
 
 module.exports = EDITIONS[BUILT];

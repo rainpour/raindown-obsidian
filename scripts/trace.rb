@@ -90,7 +90,7 @@ answers, renders = [false, true].map do |render|
   begin
     system('cp', '-R', VAULT, vault, exception: true)
     # The vault's Markdown Components, in the edition's folder, like Components', when it's not .raindown.
-    components = File.join(vault, Raindown.edition.folder)
+    components = File.join(vault, Raindown.edition.folders.last)
     unless File.directory?(components)
       system('mkdir', components, exception: true)
       system('cp', *Dir.glob("#{vault}/.raindown/*.md"), components, exception: true)

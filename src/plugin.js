@@ -30,6 +30,7 @@ const SECTIONS_KEPT = 50;
 const BARE_SYNTAX_WARNING = 'Make sure your files are version controlled or backed up before enabling bare syntax, ' +
   'otherwise existing content beneath text like "list:" could be overwritten';
 // Notes listing others, which a note being added, renamed or removed changes.
+const STEPPED_ASIDE = `${EDITION.title} is off because Raindown is on and does all it does`;
 const LISTS = /(?:<!--\s*|<\{\s*|^ {0,3})list:/im;
 // Raindown's directives, for completing their names. A project's own nodes in .raindown/ are added to them.
 // What "New component" makes, in the Components folder: a property for each value it shows, with its default.
@@ -427,10 +428,9 @@ class DirectiveSuggest extends EditorSuggest {
 class RaindownPlugin extends Plugin {
   async onload() {
     // Raindown does all Components does, so with it on, Components stays off, rather than both writing back each note.
-    if (!EDITION.full && this.app.plugins?.enabledPlugins?.has('raindown')) {
-      new Notice(`${EDITION.title} is off, as Raindown is on, which does all it does`);
-      return;
-    }
+    if (!EDITION.full && this.app.plugins?.enabledPlugins?.has('raindown')) return void new Notice(STEPPED_ASIDE);
+    // Editions already running step aside now and not at the next restart.
+    if (EDITION.full) ['components', 'blocks', 'lists'].forEach((id) => this.app.plugins?.plugins?.[id]?.stepAside?.());
     this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
     this.engine = new RaindownEngine(this.app);
     this.timers = new Map();
@@ -490,6 +490,11 @@ class RaindownPlugin extends Plugin {
       // Started now, so the first write-back doesn't wait for Raindown to load.
       if (this.settings.writeBack) this.engine.start().catch((error) => this.report(error.message, { notify: false }));
     });
+  }
+
+  stepAside() {
+    new Notice(STEPPED_ASIDE);
+    this.unload();
   }
 
   onunload() {
@@ -610,14 +615,14 @@ class RaindownPlugin extends Plugin {
 
   // A file added, removed or renamed in the components' folder, which changes which components there are.
   componentsFolderChanged(path) {
-    if (path.startsWith(`${EDITION.folder}/`)) this.readComponentNames();
+    if (EDITION.componentFolders.some((folder) => path.startsWith(`${folder}/`))) this.readComponentNames();
   }
 
   // A component, changed in its folder, which Obsidian says of for Components', writes back each note that uses it,
   // after a pause, as it's typed in, so every note that uses it follows.
   componentChanged(file) {
     const name = EDITION.components.exec(`/${file.path}`)?.[1];
-    if (!this.settings.writeBack || !name || file.path !== `${EDITION.folder}/${file.name}`) return;
+    if (!this.settings.writeBack || !name || !EDITION.componentFolders.some((folder) => file.path === `${folder}/${file.name}`)) return;
 
     this.readComponentNames();
     const uses = new RegExp(String.raw`(?:<!--|<\{|^)[ \t]*:?${name}\b`, 'm');
@@ -653,11 +658,12 @@ class RaindownPlugin extends Plugin {
   // done. The commands say what happened. Forced, a note's written back even if it hasn't changed since. Returns
   // whether the note changed.
   async writeBack(file, { execute = false, notify = false, force = false, confirmed = false } = {}) {
-    if (!notify && !confirmed && this.holdWhileOnDirective(file)) return false;
-
     const original = this.editorFor(file)?.getValue() ?? await this.app.vault.read(file);
     const unchanged = !force && this.written.get(file.path) === original;
     if (!notify && (unchanged || !hasDirectives(original, this.editingOptions()))) return false;
+    // Another note's change only waits for a directive that's being typed and not for where the cursor rests.
+    const typing = !force || this.timers.has(file.path) || this.held.has(file.path);
+    if (!notify && !confirmed && typing && this.holdWhileOnDirective(file)) return false;
 
     try {
       const { output: markdown, warnings } = await this.raindown({ file, markdown: original, execute });
@@ -807,11 +813,15 @@ class RaindownPlugin extends Plugin {
 
   // A project's own nodes, from the .raindown folder in the note's folder or the nearest one above it.
   async projectNodes(file) {
-    const nodes = vaultPath(await this.projectRoot(file), EDITION.folder);
-    if (!await this.app.vault.adapter.exists(nodes)) return [];
+    const root = await this.projectRoot(file);
+    const names = await Promise.all(EDITION.componentFolders.map(async (folder) => {
+      const nodes = vaultPath(root, folder);
+      if (!await this.app.vault.adapter.exists(nodes)) return [];
 
-    const { files } = await this.app.vault.adapter.list(nodes);
-    return files.map((file) => EDITION.components.exec(file)?.[1]).filter(Boolean);
+      const { files } = await this.app.vault.adapter.list(nodes);
+      return files.map((file) => EDITION.components.exec(file)?.[1]).filter(Boolean);
+    }));
+    return [...new Set(names.flat())];
   }
 
   // The folder Raindown reads a note's files from, like a table's: the nearest with a .raindown folder, or Components',
