@@ -8,9 +8,10 @@ Use components for cards, callouts, disclaimers, headers, footers, navigation, p
 
 ## Define a component
 
-Run **New component** from the command palette. It makes a note in a `Components` folder which you rename to what it's for.
+Run **New component** from the command palette. It makes a note in a `Components` folder which you rename to what it's for. A component's name starts with a capital letter and has no spaces.
 
-For example, add a component template at `Components/MovieReview.md`:
+For example, rename it to `MovieReview` so it's at `Components/MovieReview.md`, and write:
+
 ```md
 ---
 rating: 0
