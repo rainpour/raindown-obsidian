@@ -446,6 +446,18 @@ test("doesn't write back lists after it's unloaded", async () => {
   assert.equal(writtenBack, false);
 });
 
+test('writes back the notes with lists when a base changes, as List: [[Books.base]] writes one out', async () => {
+  const { raindown } = await plugin();
+  const tested = [];
+  raindown.writeBackAll = async (test) => { tested.push(['List: [[Books.base]]\n', '<!-- list: -->\n', '# A\n'].map((note) => test(note))); };
+
+  raindown.scheduleListsWriteBack({ path: 'Books.base', extension: 'base' });
+  raindown.scheduleListsWriteBack({ path: 'photo.png', extension: 'png' });
+  await new Promise((resolve) => { setTimeout(resolve, 1100); });
+
+  assert.deepEqual(tested, [[true, true, false]]);
+});
+
 test('writes back a note with only bare directives when Bare syntax is on', async () => {
   const { raindown, file } = await plugin({ content: '# A\n\ntoc:\n' });
   let asked = 0;

@@ -7,3 +7,5 @@ List: tags: team
 List:
 - milk
 - eggs
+
+List: [[team.base]]

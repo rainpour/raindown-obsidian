@@ -1,0 +1,3 @@
+filters: file.hasTag("team")
+views:
+  - type: list

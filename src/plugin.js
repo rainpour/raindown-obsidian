@@ -463,6 +463,7 @@ class RaindownPlugin extends Plugin {
       this.engine.fileChanged(file.path);
       this.componentChanged(file);
       this.blockSourceChanged(file);
+      if (file.extension === 'base') this.scheduleListsWriteBack(file);
       const editor = this.editorFor(file);
       if (!editor || !this.inFixedCell(editor)) this.scheduleWriteBack(file);
     }));
@@ -586,9 +587,10 @@ class RaindownPlugin extends Plugin {
     }
   }
 
-  // A note added, renamed or removed changes the lists in other notes, like list:, so they're written back.
+  // A note added, renamed or removed changes the lists in other notes, like list:, so they're written back, as does a
+  // base changing, which List: [[Books.base]] writes out.
   scheduleListsWriteBack(file) {
-    if (!this.settings.writeBack || file.extension !== 'md') return;
+    if (!this.settings.writeBack || !['md', 'base'].includes(file.extension)) return;
 
     clearTimeout(this.listsTimer);
     this.listsTimer = setTimeout(() => this.writeBackAll((markdown) => LISTS.test(markdown)), DELAY);

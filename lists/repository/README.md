@@ -1,6 +1,6 @@
 # Lists
 
-Index notes that keep themselves up to date. A Dataview query shows its results in Obsidian. Everywhere else it's a code block: AI agents, GitHub, grep and other Markdown apps see the query and not what it found.
+Index notes that keep themselves up to date. A Bases view or Dataview query shows its results in Obsidian. Everywhere else it's a code block: AI agents, GitHub, grep and other Markdown apps see the query and not what it found.
 
 Lists writes the list itself into your note as plain Markdown links and keeps it up to date. Add, rename or remove a note and every list it's in follows.
 
@@ -36,6 +36,22 @@ Any other property works the same way as `status`.
 
 A `List:` without a property, like `List:` above a shopping list, is left as it is.
 
+## Write out a base
+
+Keep building your views in Obsidian's Bases and write their results into a note with a link to the base:
+
+```md
+List: [[Books.base]]
+| name | author | rating |
+| --- | --- | --- |
+| [Piranesi](Books/Piranesi.md) | Susanna Clarke | 5 |
+| [Dune](Books/Dune.md) | Frank Herbert | 4 |
+```
+
+That's the base's first view. Name another with `List: [[Books.base#Reading]]`. A table view is written as a table of its columns, headed by their display names, and other views as a list of links. Lists follows the view's filters, sort and limit, and the base's own filters. It writes the note again when you change the base.
+
+Lists reads the filters people use most: `file.inFolder()`, `file.hasTag()`, `file.hasLink()`, `file.hasProperty()` and comparisons like `status == "reading"` or `rating >= 4`, inside `and`, `or` and `not`. A filter it can't read yet, like one with a date or a formula, shows a warning naming it. Formula columns are left out.
+
 ## Long lists
 
 If you'd like a list's end marked so it never runs into the text below it, wrap `List:` in HTML comment syntax:
@@ -54,9 +70,9 @@ If you'd like a list's end marked so it never runs into the text below it, wrap 
 - **Any app shows it.** Other Markdown apps, static site generators and your computer's search all see real links, even without Lists installed
 - **Nothing to maintain.** Your index notes and maps of content stay complete as your vault grows
 
-### Lists or Dataview
+### Lists or Bases
 
-If you only ever read your notes in Obsidian and need tables or complex queries then Dataview is the tool. Use Lists when your notes are also read by agents, git or other apps.
+If you only ever read your notes in Obsidian then Bases is all you need. Use Lists when your notes are also read by agents, git or other apps. They work together: Lists writes out the bases you already have.
 
 ## Advanced Usage
 

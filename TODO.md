@@ -14,4 +14,4 @@ Components' README and manifest description now use the words people search for.
 
 ## Lists
 
-- [ ] **Write out an existing base.** `List: [[Books.base]]` writes a `.base` file's results into the note as Markdown. People keep the filters they built in Obsidian's Bases and the results are read by agents and GitHub too. Needs Raindown to read a base's YAML filters like `file.inFolder("Books")` and `file.hasTag("book")`.
+- [x] **Write out an existing base.** `List: [[Books.base]]` writes a `.base` file's results into the note as Markdown. People keep the filters they built in Obsidian's Bases and the results are read by agents and GitHub too. Raindown reads its filters, views, sort and limit. Dates and formulas aren't read yet.
