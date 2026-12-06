@@ -283,9 +283,9 @@ end
 
 write_main(File.join(ROOT, 'main.js'), sources)
 
-# Components and Blocks, the same but for their editions, each in build/ with its manifest at the plugin's version.
+# Components and Blocks and Lists, the same but for their editions, each in build/ with its manifest at the plugin's version.
 version = JSON.parse(File.read(File.join(ROOT, 'manifest.json'))).fetch('version')
-%w[components blocks].each do |name|
+%w[components blocks lists].each do |name|
   built = edition.sub("const BUILT = 'full';", "const BUILT = '#{name}';")
   abort "src/edition.js no longer names the edition it's built as with const BUILT = 'full';" if built == edition
   folder = File.join(BUILD, name)
@@ -296,8 +296,8 @@ version = JSON.parse(File.read(File.join(ROOT, 'manifest.json'))).fetch('version
   File.write(File.join(folder, 'manifest.json'), "#{JSON.pretty_generate({ 'id' => manifest['id'], 'name' => manifest['name'], 'version' => version, **manifest.except('id', 'name') })}\n")
   FileUtils.cp(File.join(ROOT, 'styles.css'), folder)
 end
-puts format('Built main.js: %.2f MB, Components\' %.2f MB and Blocks\' %.2f MB, with ruby.wasm\'s modules of %.2f MB, ' \
-            'and %.2f MB without Asyncify', *[ROOT, *%w[components blocks].map { File.join(BUILD, it) }].map { File.size(File.join(it, 'main.js')) / 1e6 },
+puts format('Built main.js: %.2f MB, Components\' %.2f MB, Blocks\' %.2f MB and Lists\' %.2f MB, with ruby.wasm\'s modules of %.2f MB, ' \
+            'and %.2f MB without Asyncify', *[ROOT, *%w[components blocks lists].map { File.join(BUILD, it) }].map { File.size(File.join(it, 'main.js')) / 1e6 },
             File.size(wasm) / 1e6, File.size(wasm_jspi) / 1e6)
 # Node runs the smoke test, then Ruby's jumps, which wasm/patches changes, in the module, against native Ruby's, with
 # Asyncify's module, with JSPI hidden, as in Safari, then with the one without it, with Node 26's JSPI.

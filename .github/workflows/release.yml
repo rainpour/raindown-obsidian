@@ -85,22 +85,27 @@ jobs:
             build/blocks/main.js
             build/blocks/manifest.json
             build/blocks/styles.css
+            build/lists/main.js
+            build/lists/manifest.json
+            build/lists/styles.css
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --title "$GITHUB_REF_NAME" --generate-notes
-      # Components and Blocks, which bin/build builds into build/, each released from its own repository as Obsidian lists
-      # each plugin from one. scripts/mirror_edition copies the source it's built from there with its manifest and versions,
-      # which Obsidian reads its version from, then it's released at the same version with its files. COMPONENTS_TOKEN and
-      # BLOCKS_TOKEN are secrets that can write to each repository. Without one its edition's skipped with a warning.
-      - name: Release Components and Blocks
+      # Components and Blocks and Lists, which bin/build builds into build/, each released from its own repository as
+      # Obsidian lists each plugin from one. scripts/mirror_edition copies the source it's built from there with its
+      # manifest and versions, which Obsidian reads its version from, then it's released at the same version with its
+      # files. COMPONENTS_TOKEN and BLOCKS_TOKEN and LISTS_TOKEN are secrets that can write to each repository. Without
+      # one its edition's skipped with a warning.
+      - name: Release Components and Blocks and Lists
         if: startsWith(github.ref, 'refs/tags/')
         env:
           COMPONENTS_TOKEN: ${{ secrets.COMPONENTS_TOKEN }}
           BLOCKS_TOKEN: ${{ secrets.BLOCKS_TOKEN }}
+          LISTS_TOKEN: ${{ secrets.LISTS_TOKEN }}
         run: |
-          for edition in components blocks; do
+          for edition in components blocks lists; do
             token_name="${edition^^}_TOKEN"
             export GH_TOKEN="${!token_name}"
             if [ -z "$GH_TOKEN" ]; then echo "::warning::$edition wasn't released, as there's no $token_name"; continue; fi
@@ -121,19 +126,20 @@ jobs:
             )
           done
 
-  # Components' and Blocks' repositories' own files like their READMEs from EDITION/repository on each push to main, so a
+  # Components' and Blocks' and Lists' repositories' own files like their READMEs from EDITION/repository on each push to main, so a
   # change to them is there in a minute rather than at the next release, which copies the plugin's source there too.
   editions:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: Update Components' and Blocks' repositories
+      - name: Update Components' and Blocks' and Lists' repositories
         env:
           COMPONENTS_TOKEN: ${{ secrets.COMPONENTS_TOKEN }}
           BLOCKS_TOKEN: ${{ secrets.BLOCKS_TOKEN }}
+          LISTS_TOKEN: ${{ secrets.LISTS_TOKEN }}
         run: |
-          for edition in components blocks; do
+          for edition in components blocks lists; do
             token_name="${edition^^}_TOKEN"
             token="${!token_name}"
             if [ -z "$token" ]; then echo "::warning::$edition's repository wasn't updated, as there's no $token_name"; continue; fi

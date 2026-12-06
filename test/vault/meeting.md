@@ -2,6 +2,8 @@
 
 We met on Friday. ^summary
 
+For the #team.
+
 ## Decisions
 
 - Ship v2 on Friday ^ship

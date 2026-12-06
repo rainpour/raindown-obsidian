@@ -4,10 +4,10 @@
 # then lists, in build/loaded.json, its answers, written back and rendered for reading view, for scripts/smoke.js to
 # check the plugin's against, and every Ruby file
 # that loaded, for bin/build to pack into the WebAssembly module and no more: the standard library's, by their paths in its folder, with this Ruby's platform folder as WebAssembly's, and each
-# gem's folder, load paths and the files that loaded from it. With an edition, full or components or blocks, it writes back as
+# gem's folder, load paths and the files that loaded from it. With an edition, full or components or blocks or lists, it writes back as
 # that plugin does, so Components packs only what it loads, with the vault's Markdown Components in its folder. Run
 # natively, from a Raindown checkout, as bin/build does:
-#   bundle exec ruby -rrbconfig -I PLUGIN/src PLUGIN/scripts/trace.rb PLUGIN/build/loaded.json [full|components|blocks]
+#   bundle exec ruby -rrbconfig -I PLUGIN/src PLUGIN/scripts/trace.rb PLUGIN/build/loaded.json [full|components|blocks|lists]
 # Bundler only finds the gems. Then it runs again without Bundler or RubyGems, from the gems' folders, as Ruby does in
 # WebAssembly. Gems with native code, like json, or prism, even precompiled, are left to the standard library, which has
 # them built in, as their Ruby must match the code built into WebAssembly's Ruby.

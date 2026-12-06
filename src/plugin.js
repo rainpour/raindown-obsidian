@@ -30,7 +30,7 @@ const SECTIONS_KEPT = 50;
 const BARE_SYNTAX_WARNING = 'Make sure your files are version controlled or backed up before enabling bare syntax, ' +
   'otherwise existing content beneath text like "list:" could be overwritten';
 // Notes listing others, which a note being added, renamed or removed changes.
-const LISTS = /(?:<!--\s*|<\{\s*|^ {0,3})list:/m;
+const LISTS = /(?:<!--\s*|<\{\s*|^ {0,3})list:/im;
 // Raindown's directives, for completing their names. A project's own nodes in .raindown/ are added to them.
 // What "New component" makes, in the Components folder: a property for each value it shows, with its default.
 const STARTER_COMPONENT = '---\ntitle: Hello\n---\n\n**{title}**\n';

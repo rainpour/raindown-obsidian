@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Markdown Components can have `<{ :slot }>`, which shows what's between their `<{ }>` tags in reading view, with Raindown v0.25.6
 - `Block: [[Meeting notes#^ship]]` copies a block or section or note from another note and keeps it up to date, with Raindown v0.25.7. Blocks is a new plugin with only `Block:`
 - `list: folder: projects` lists the notes in a real folder and `list: tags: book` those with `#book` in their text too, with Raindown's next release
+- Lists is a new plugin with only `List:`, which works in every note
 
 ### Changed
 

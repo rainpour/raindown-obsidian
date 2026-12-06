@@ -14,7 +14,7 @@ cp -R "$edition/repository/." "$target"
 cp LICENSE.txt "$target"
 [ -z "$ref" ] && exit 0
 
-paths=(src bin scripts wasm test components blocks package.json .npmrc .ruby-version .tool-versions RAINDOWN_VERSION
+paths=(src bin scripts wasm test components blocks lists package.json .npmrc .ruby-version .tool-versions RAINDOWN_VERSION
   DEVELOPMENT.md styles.css version-bump.mjs)
 for path in "${paths[@]}"; do rm -rf "${target:?}/$path"; done
 git archive "$ref" -- "${paths[@]}" | tar -x -C "$target"
