@@ -7,6 +7,8 @@
 const MIRRORED = /\.(?:md|rd|raindown|markdown|base|csv|tsv|json|ya?ml|rb|rbx|js|mjs|txt)$/i;
 const SKIPPED_FOLDERS = new Set(['.git', '.trash', 'node_modules']);
 const LARGEST_FILE = 4 * 1024 * 1024;
+// Files read at once, as Obsidian's adapter reads thousands at once three times as slowly.
+const READS = 64;
 const EDITION = require('./edition');
 // The folder of a project's components, which, changed, starts Raindown again: .raindown, or Components'.
 const NODES_FOLDER = EDITION.folder;
@@ -36,6 +38,7 @@ class RaindownEngine {
     this.Worker = Worker;
     this.requestUrl = requestUrl;
     this.idleRestart = idleRestart;
+    this.mobile = mobile;
     this.memory = mobile ? MEMORY.mobile : MEMORY.desktop;
     this.pending = new Map();
     this.nextId = 1;
@@ -82,8 +85,9 @@ class RaindownEngine {
       const vault = this.app.vault.getName?.() ?? '';
       const started = this.ask({ type: 'start', wasm, wasmSize, loadPaths, rootFiles, rootData, rootDataSize, vault, edition: EDITION.name }, START_TIMEOUT);
       await Promise.race([new Promise((resolve) => { this.workerBegan = resolve; }), started]);
-      const [files, nodes] = [[], new Map()];
-      await this.readFolder('', files, nodes);
+      const [paths, nodes] = [[], new Map()];
+      await this.readFolder('', paths, nodes);
+      const files = await this.readFiles(paths);
       this.nodes = nodes;
       const frontMatters = Object.fromEntries(files.flatMap(([path]) => this.frontMatter(path)));
       const vaultRead = Math.round(performance.now() - began);
@@ -197,17 +201,27 @@ class RaindownEngine {
     this.pending.clear();
   }
 
-  // The files Raindown reads in the folder and its folders, as [path, bytes], with each .raindown folder's files' modified
+  // The paths of the files Raindown reads in the folder and its folders, with each .raindown folder's files' modified
   // times. Obsidian's adapter lists hidden folders too, like .raindown, which the vault leaves out.
-  async readFolder(folder, files, nodes) {
-    const { files: paths, folders } = await this.app.vault.adapter.list(folder);
+  async readFolder(folder, paths, nodes) {
+    const listed = await this.app.vault.adapter.list(folder);
     const inNodes = folder.split('/').includes(NODES_FOLDER);
-    await Promise.all(paths.map(async (path) => {
+    await Promise.all(listed.files.map(async (path) => {
       if (inNodes) nodes.set(path, (await this.app.vault.adapter.stat(path))?.mtime);
-      if (mirrored(path)) await this.readFile(path, files);
+      if (mirrored(path)) paths.push(path);
     }));
     const skipped = (path) => SKIPPED_FOLDERS.has(path.split('/').at(-1)) || path === this.app.vault.configDir;
-    await Promise.all(folders.filter((path) => !skipped(path)).map((path) => this.readFolder(path, files, nodes)));
+    await Promise.all(listed.folders.filter((path) => !skipped(path)).map((path) => this.readFolder(path, paths, nodes)));
+  }
+
+  // The files at the paths, READS at a time.
+  async readFiles(paths) {
+    const files = [];
+    let next = 0;
+    await Promise.all(Array.from({ length: READS }, async () => {
+      while (next < paths.length) await this.readFile(paths[next++], files);
+    }));
+    return files;
   }
 
   // The note's front matter, as [path, front matter], when Obsidian's read it, which is {} without any, so Raindown
@@ -224,12 +238,20 @@ class RaindownEngine {
     return [[path, { ...frontMatter, tags: [...new Set([...[frontMatter.tags ?? []].flat(), ...inline])] }]];
   }
 
-  // As [path, bytes, [created, modified]], as Ruby's folders here don't keep times, which bases filter by.
+  // As [path, bytes, [created, modified]] for bases to filter by, with the stat Obsidian keeps unless the file's hidden.
   async readFile(path, files) {
-    const stat = await this.app.vault.adapter.stat(path);
+    const stat = this.app.vault.getAbstractFileByPath(path)?.stat ?? await this.app.vault.adapter.stat(path);
     if (!stat || stat.size > LARGEST_FILE) return;
 
-    files.push([path, await this.app.vault.adapter.readBinary(path), [stat.ctime, stat.mtime]]);
+    files.push([path, await this.readBytes(path), [stat.ctime, stat.mtime]]);
+  }
+
+  // Node's fs reads about ten times as fast as Obsidian's adapter, which phones only have.
+  async readBytes(path) {
+    const base = !this.mobile && this.app.vault.adapter.getBasePath?.();
+    if (!base) return this.app.vault.adapter.readBinary(path);
+
+    return new Uint8Array(await require('fs/promises').readFile(`${base}/${path}`)).buffer;
   }
 
   // Whether a file in a .raindown folder was added, changed or removed since Raindown started, which Obsidian doesn't
