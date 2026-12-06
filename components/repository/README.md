@@ -42,9 +42,9 @@ Change a value and output is updated. Edit the `BookCard` component and every no
 ## Multi-line output
 
 If your template contains any empty lines, for example...
-```
+```md
 **{title}**
-            <-- Empty space here.
+            <-- Empty line here.
 {rating}/5
 ```
 
@@ -86,7 +86,7 @@ Lists are only read from front matter for now. A list written in a note like `ge
 ## Why Components
 
 - **It's plain Markdown.** What a component writes is in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
-- **No code.** A component is a note. There's no scripting or template language to learn
+- **No code.** A component is a note
 - **One place to change.** Edit a component once and every note that uses it updates
 - **Works on mobile.** Components runs on desktop, iPhone, iPad and Android
 
