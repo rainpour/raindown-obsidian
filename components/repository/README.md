@@ -20,7 +20,7 @@ rating: 0
 **{title}** · {rating}/5
 ```
 
-Variables are lowercase or <abbr title="Underscores instead of spaces">snake case</abbr> and surrounded by braces `{}`. Front matter properties of the same name give your variables default values.
+Variables are lowercase or <abbr title="Lowercase with underscores instead of spaces">snake case</abbr> and surrounded by braces `{}`. Front matter properties of the same name give your variables default values.
 
 ## Use a component
 
