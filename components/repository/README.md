@@ -94,7 +94,7 @@ Lists are only read from front matter for now. A list written in a note like `ge
 
 ## Why Components
 
-- **It's plain Markdown.** What a component writes is in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
+- **Same output anywhere.** What a component writes is plain Markdown in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
 - **No code.** A component is a note
 - **One place to change.** Edit a component once and every note that uses it updates
 - **Works on mobile.** Components runs on desktop, iPhone, iPad and Android
