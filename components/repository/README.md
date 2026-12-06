@@ -67,9 +67,24 @@ If your template contains any empty lines, for example...
 <!-- :MovieReview -->
 ```
 
+## Why Components
+
+- **Same output anywhere** - What a component writes is plain Markdown in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
+- **No vendor lock-in** - Disable Components tomorrow and your notes are still functional
+- **One place to change** - Edit a component once and every note that uses it updates
+- **Works on mobile** - Components runs on desktop, iPhone, iPad and Android
+
+## Components compared to templates and embeds
+
+Put simply, components are like embeds (`![[Footer]]`) that take arguments. They write their output into the note itself, so the note reads the same in any app and on GitHub.
+
+- **Templates and Templater** set up a new note. They're copied in once, which is right for a daily note or a meeting note you don't want to change later. Use a component for a block inside notes that should look the same everywhere
+- **Embeds** like `![[Footer]]` stay up to date but take no arguments. What they show isn't in the note itself
+- **Dataview** stays up to date but needs a query or code. Its results only show inside Obsidian
+
 ## Templates
 
-A component template (the `MovieReview.md`) has additional template syntax available to it.
+A component template (the `MovieReview.md`) has an optional and additional template syntax available to it.
 
 ### Conditions and loops
 
@@ -98,7 +113,7 @@ Lists are only read from front matter for now. A list written in a note like `ge
 
 ### Slots
 
-A slot shows content from the note inside the component. Put `<{ :slot }>` where it goes in the template:
+A slot shows content from the note inside the component. Put `<{ :slot }>` in the template where you want the content to go:
 
 ```md
 ---
@@ -118,25 +133,12 @@ Slow, *huge* and worth seeing on the biggest screen you can find.
 <{ :MovieReview }>
 ```
 
+> **Note:** Now here's where things get weird. Notice that we're now using `<{ }>` syntax in a *note* rather than in a  *template*. The `<{ }>` will not output inline in to a page, it will only appear in HTML output/preview. Just FYI.
+
 Text in `<{ }>` tags needs quotes, like `'Dune'`. A word without quotes is read as a variable.
 
 Slots show in reading view and aren't written into the note. A component used like `MovieReview:` or `<!-- MovieReview: -->` has no slot, so `<{ :slot }>` shows nothing.
 
-## Why Components
-
-- **Same output anywhere.** What a component writes is plain Markdown in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
-- **No code.** A component is a note
-- **One place to change.** Edit a component once and every note that uses it updates
-- **Works on mobile.** Components runs on desktop, iPhone, iPad and Android
-
-## Components compared to templates and embeds
-
-Put simply, components are like embeds (`![[Footer]]`) that take arguments. They write their output into the note itself, so the note reads the same in any app and on GitHub.
-
-- **Templates and Templater** set up a new note. They're copied in once, which is right for a daily note or a meeting note you don't want to change later. Use a component for a block inside notes that should look the same everywhere
-- **Embeds** like `![[Footer]]` stay up to date but take no arguments. What they show isn't in the note itself
-- **Dataview** stays up to date but needs a query or code. Its results only show inside Obsidian
-
 ## Advanced usage
 
-Components is part of [Raindown](https://raindown.dev), which also outputs tables, tables of contents, lists and charts into your notes and runs components written in JavaScript or Ruby. **Raindown** does everything Components does and more, so Components turns itself off when Raindown's enabled.
+Components is also a part of [Raindown](https://community.obsidian.md/plugins/raindown), which also outputs tables, tables of contents, lists and charts into your notes and runs components written in JavaScript or Ruby. **Raindown** does everything Components does and more, so Components turns itself off when Raindown's enabled.
