@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phones and tablets, as Raindown runs inside the plugin
 - Raindown's services for the vault's Ruby and JavaScript nodes: the vault's files, fetch through Obsidian and a cache
 - Markdown Components can have `<{ :slot }>`, which shows what's between their `<{ }>` tags in reading view, with Raindown v0.25.6
+- `Block: [[Meeting notes#^ship]]` copies a block or section or note from another note and keeps it up to date, with Raindown v0.25.7. Blocks is a new plugin with only `Block:`
 
 ### Changed
 
