@@ -96,6 +96,32 @@ genres: [Science fiction, Classic]
 
 Lists are only read from front matter for now. A list written in a note like `genres: [Drama]` is read as text.
 
+### Slots
+
+A slot shows content from the note inside the component. Put `<{ :slot }>` where it goes in the template:
+
+```md
+---
+rating: 0
+---
+
+**{title}** · {rating}/5
+
+<{ :slot }>
+```
+
+Then use the component with `<{ }>` tags and write the content between them:
+
+```md
+<{ MovieReview: title: 'Dune' rating: 5 }>
+Slow, *huge* and worth seeing on the biggest screen you can find.
+<{ :MovieReview }>
+```
+
+Text in `<{ }>` tags needs quotes, like `'Dune'`. A word without quotes is read as a variable.
+
+Slots show in reading view and aren't written into the note. A component used like `MovieReview:` or `<!-- MovieReview: -->` has no slot, so `<{ :slot }>` shows nothing.
+
 ## Why Components
 
 - **Same output anywhere.** What a component writes is plain Markdown in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
