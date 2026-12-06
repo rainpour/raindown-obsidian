@@ -2,16 +2,15 @@
 
 Reusable templates for your notes that stay up to date. Write a component once in Markdown and give it different arguments in each note. Edit it and every note that uses it updates.
 
-Components are for the blocks you repeat across notes and want to keep the same. A component keeps every copy in sync with its template. So you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
+Components are snippets of content you repeat across notes and want to keep the same. A component keeps every copy in sync with its template. So you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
 
 Use components for cards, callouts, disclaimers, headers, footers, navigation, project status, badges and any snippet you repeat across notes.
 
 ## Define a component
 
-Run **New component** from the command palette. It makes a note in a `Components` folder which you rename to what it's for, like `MovieReview`. A component's name starts with a capital letter and has no spaces.
+Run **New component** from the command palette. It makes a note in a `Components` folder which you rename to what it's for.
 
-Write the component as a note with default values in front matter:
-
+For example, add a component template at `Components/MovieReview.md`:
 ```md
 ---
 rating: 0
@@ -20,7 +19,7 @@ rating: 0
 **{title}** · {rating}/5
 ```
 
-Variables are a lowercase or snake case word surrounded by braces `{}`. Front matter properties give them default values.
+Variables are lowercase or snake case (underscores instead of spaces) and surrounded by braces `{}`. Front matter properties of the same name give your variables default values.
 
 ## Use a component
 
