@@ -29,6 +29,7 @@ module RaindownEngine
     request = JSON.parse(File.read(file))
     mark.call(:parsed)
     Raindown::Pages.changed(request.fetch('changed', []))
+    Raindown::FileTimes.give(request.fetch('times', {}))
     mark.call(:changed)
     answer = answered(request, request.fetch('markdown'), path: request.fetch('path'), bare: request['bare'] == true)
     mark.call(request['render'] ? :rendered : :rewritten)

@@ -91,4 +91,4 @@ If you only ever read your notes in Obsidian then an embed is all you need. Use 
 
 ## Advanced Usage
 
-Blocks is part of [Raindown](https://raindown.dev), which outputs tables, tables of contents, lists and charts into your notes too, and runs components written in Markdown, JavaScript or Ruby. **Raindown** does everything Blocks does and more, so Blocks turns itself off when Raindown's enabled.
+Blocks is also a part of [Raindown](https://community.obsidian.md/plugins/raindown), which outputs tables, tables of contents, lists and charts into your notes too, and runs components written in Markdown, JavaScript or Ruby. **Raindown** does everything Blocks does and more, so Blocks turns itself off when Raindown's enabled.

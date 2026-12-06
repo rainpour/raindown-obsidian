@@ -1,6 +1,6 @@
 {
   "id": "lists",
-  "name": "Lists",
+  "name": "Live Lists",
   "minAppVersion": "1.4.0",
   "description": "Index notes that keep themselves up to date. List the notes in a folder or with a tag as plain Markdown links, so AI agents and GitHub and other apps read the list and not a query.",
   "author": "Raindown",

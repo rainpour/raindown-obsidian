@@ -1,8 +1,8 @@
-# Lists
+# Live Lists
 
 Index notes that keep themselves up to date. A Bases view or Dataview query shows its results in Obsidian. Everywhere else it's a code block: AI agents, GitHub, grep and other Markdown apps see the query and not what it found.
 
-Lists writes the list itself into your note as plain Markdown links and keeps it up to date. Add, rename or remove a note and every list it's in follows.
+Live Lists writes the list itself into your note as plain Markdown links and keeps it up to date. Add, rename or remove a note and every list it's in follows.
 
 ## List notes
 
@@ -48,9 +48,17 @@ List: [[Books.base]]
 | [Dune](Books/Dune.md) | Frank Herbert | 4 |
 ```
 
-That's the base's first view. Name another with `List: [[Books.base#Reading]]`. A table view is written as a table of its columns, headed by their display names, and other views as a list of links. Lists follows the view's filters, sort and limit, and the base's own filters. It writes the note again when you change the base.
+That's the base's first view. Name another with `List: [[Books.base#Reading]]`. A table view is written as a table of its columns, headed by their display names, and other views as a list of links. Live Lists follows the view's filters, sort and limit, and the base's own filters. It writes the note again when you change the base.
 
-Lists reads the filters people use most: `file.inFolder()`, `file.hasTag()`, `file.hasLink()`, `file.hasProperty()` and comparisons like `status == "reading"` or `rating >= 4`, inside `and`, `or` and `not`. A filter it can't read yet, like one with a date or a formula, shows a warning naming it. Formula columns are left out.
+Live Lists reads the filters people use most:
+
+- `file.inFolder()`, `file.hasTag()`, `file.hasLink()` and `file.hasProperty()`
+- comparisons like `status == "reading"` or `rating >= 4`
+- dates like `file.mtime > now() - "1 week"` or `published >= date("2024-01-01")`
+- methods like `file.path.contains("Books/")` or `file.name.endsWith("draft")`
+- `&&`, `||` and `!`, and `and`, `or` and `not`
+
+A filter it can't read yet, like a formula, shows a warning naming it. Formula columns are left out.
 
 ## Long lists
 
@@ -63,17 +71,17 @@ If you'd like a list's end marked so it never runs into the text below it, wrap 
 <!-- :List -->
 ```
 
-## Why Lists
+## Why Live Lists
 
-- **AI agents read it.** Claude Code, Cursor and other agents read your notes as files. With Lists they read your index and not a query they can't run
+- **AI agents read it.** Claude Code, Cursor and other agents read your notes as files. With Live Lists they read your index and not a query they can't run
 - **Git and GitHub show it.** An index note in a repo reads the same on GitHub as it does in Obsidian, and changes to it show up in diffs
-- **Any app shows it.** Other Markdown apps, static site generators and your computer's search all see real links, even without Lists installed
+- **Any app shows it.** Other Markdown apps, static site generators and your computer's search all see real links, even without Live Lists installed
 - **Nothing to maintain.** Your index notes and maps of content stay complete as your vault grows
 
-### Lists or Bases
+### Live Lists or Bases
 
-If you only ever read your notes in Obsidian then Bases is all you need. Use Lists when your notes are also read by agents, git or other apps. They work together: Lists writes out the bases you already have.
+If you only ever read your notes in Obsidian then Bases is all you need. Use Live Lists when your notes are also read by agents, git or other apps. They work together: Live Lists writes out the bases you already have.
 
 ## Advanced Usage
 
-Lists is part of [Raindown](https://raindown.dev), which outputs tables, tables of contents, embeds and charts into your notes too, and runs components written in Markdown, JavaScript or Ruby. **Raindown** does everything Lists does and more, so Lists turns itself off when Raindown's enabled.
+Live Lists is also a part of [Raindown](https://community.obsidian.md/plugins/raindown), which outputs tables, tables of contents, embeds and charts into your notes too, and runs components written in Markdown, JavaScript or Ruby. **Raindown** does everything Live Lists does and more, so Live Lists turns itself off when Raindown's enabled.

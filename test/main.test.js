@@ -212,7 +212,7 @@ function fakeVault(files) {
         const paths = under(folder).map((file) => file.split('/').slice(0, depth).join('/'));
         return { files: paths.filter((p) => p in files), folders: [...new Set(paths.filter((p) => !(p in files)))] };
       },
-      stat: async (file) => (file in files ? { size: files[file].length, mtime: mtimes[file] ?? 1 } : null),
+      stat: async (file) => (file in files ? { size: files[file].length, ctime: 0, mtime: mtimes[file] ?? 1 } : null),
       readBinary: async (file) => new TextEncoder().encode(files[file]).buffer,
       exists: async (file) => file in files || under(file).length > 0,
       mkdir: async () => {},
@@ -245,6 +245,7 @@ test("sends Raindown the vault's files it reads while Ruby starts, with the fron
   assert.deepEqual([started.type, started.files, started.loadPaths], ['start', undefined, ['/engine']]);
   assert.deepEqual([type, files.map(([file]) => file).sort()], ['vault', ['.raindown/shout.rb', 'data/a.csv', 'note.md', 'notes/c.md']]);
   assert.deepEqual(frontMatters, { 'note.md': { tags: ['a'] }, 'notes/c.md': { tags: ['a', 'b'] } });
+  assert.deepEqual(files.find(([file]) => file === 'note.md')[2], [0, 1]);
 
   await engine.fileChanged('notes/b.md');
   await engine.fileChanged('a.png');

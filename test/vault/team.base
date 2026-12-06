@@ -1,3 +1,6 @@
-filters: file.hasTag("team")
+filters:
+  and:
+    - file.hasTag("team")
+    - file.mtime > now() - "100 years"
 views:
   - type: list

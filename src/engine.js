@@ -224,11 +224,12 @@ class RaindownEngine {
     return [[path, { ...frontMatter, tags: [...new Set([...[frontMatter.tags ?? []].flat(), ...inline])] }]];
   }
 
+  // As [path, bytes, [created, modified]], as Ruby's folders here don't keep times, which bases filter by.
   async readFile(path, files) {
     const stat = await this.app.vault.adapter.stat(path);
     if (!stat || stat.size > LARGEST_FILE) return;
 
-    files.push([path, await this.app.vault.adapter.readBinary(path)]);
+    files.push([path, await this.app.vault.adapter.readBinary(path), [stat.ctime, stat.mtime]]);
   }
 
   // Whether a file in a .raindown folder was added, changed or removed since Raindown started, which Obsidian doesn't

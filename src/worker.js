@@ -45,6 +45,9 @@ const synced = new WeakMap();
 // The files changed in the vault since the last write-back, by their paths in Ruby, including those Raindown wrote, so
 // it reads them again, as it doesn't check modified times, which the WASI shim doesn't keep.
 const changes = new Set();
+// The created and modified times Obsidian gave the files sent since the last write-back, by their paths in Ruby, which
+// the WASI shim doesn't keep either.
+let times = {};
 // The paths in Ruby's folders it opened to write, or linked, like a file renamed, since the last answer, so only those
 // are checked for what Raindown wrote, rather than every file in the vault.
 const touched = new Set();
@@ -172,8 +175,9 @@ function compiled(stream) {
 // them, in milliseconds from when the worker began it.
 async function rewrite({ type, path, markdown, bare, execute }) {
   const began = performance.now();
-  const request = { path: `/vault/${path}`, markdown, bare, execute, render: type === 'render', changed: [...changes] };
+  const request = { path: `/vault/${path}`, markdown, bare, execute, render: type === 'render', changed: [...changes], times };
   changes.clear();
+  times = {};
   root.dir.contents.set(REQUEST, new File(new TextEncoder().encode(JSON.stringify(request))));
   const requested = performance.now() - began;
   const json = (await evalWaiting(`RaindownEngine.answer('/${REQUEST}')`)).toString();
@@ -486,7 +490,8 @@ function stored(request) {
 
 // Files the plugin read from the vault, or changed in it, by their paths in it, and those it removed.
 function syncFiles({ changed = [], removed = [] }) {
-  for (const [path, bytes] of changed) {
+  for (const [path, bytes, time] of changed) {
+    if (time) times[`/vault/${path}`] = time;
     const parts = path.split('/');
     const name = parts.pop();
     const folder = folderAt(['vault', ...parts]);
