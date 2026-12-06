@@ -39,6 +39,8 @@ const STARTER_COMPONENT = '---\ntitle: Hello\n---\n\n**{title}**\n';
 const DIRECTIVE = /<!--\s*[A-Za-z][\w:]*:|^raindown:\s*true\s*$/m;
 // With bare directives in every note, a line starting with a name and a colon, like toc:, might be one too.
 const BARE_DIRECTIVE = /^ {0,3}[A-Za-z]\w*:(?:\s|$)/m;
+// The edition's own capitalized directives like Block: which are bare in every note like a component's.
+const BARE_BUILT_INS = EDITION.directives.filter((name) => /^[A-Z]/.test(name));
 
 // The path in the vault the parts make, like notes/../data.csv as data.csv, which starts with .. when it's outside it.
 // Obsidian's mobile apps don't have Node's path.
@@ -426,7 +428,7 @@ class RaindownPlugin extends Plugin {
   async onload() {
     // Raindown does all Components does, so with it on, Components stays off, rather than both writing back each note.
     if (!EDITION.full && this.app.plugins?.enabledPlugins?.has('raindown')) {
-      new Notice('Components is off, as Raindown is on, which does all it does');
+      new Notice(`${EDITION.title} is off, as Raindown is on, which does all it does`);
       return;
     }
     this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
@@ -452,7 +454,7 @@ class RaindownPlugin extends Plugin {
       id: 'write-back-all', name: 'Write back all notes', callback: () => this.writeBackAll(hasDirectives, { notify: true })
     });
     if (EDITION.full) this.addFullCommands();
-    else this.addCommand({ id: 'new-component', name: 'New component', callback: () => this.newComponent() });
+    else if (EDITION.name === 'components') this.addCommand({ id: 'new-component', name: 'New component', callback: () => this.newComponent() });
     this.registerEvent(this.app.workspace.on('editor-change', (editor, info) => {
       if (info.file && !this.inFixedCell(editor)) this.scheduleWriteBack(info.file, typingDelay(editor));
     }));
@@ -460,6 +462,7 @@ class RaindownPlugin extends Plugin {
     this.registerEvent(this.app.vault.on('modify', (file) => {
       this.engine.fileChanged(file.path);
       this.componentChanged(file);
+      this.blockSourceChanged(file);
       const editor = this.editorFor(file);
       if (!editor || !this.inFixedCell(editor)) this.scheduleWriteBack(file);
     }));
@@ -492,6 +495,7 @@ class RaindownPlugin extends Plugin {
     this.timers?.forEach((timer) => clearTimeout(timer));
     clearTimeout(this.listsTimer);
     clearTimeout(this.componentTimer);
+    clearTimeout(this.blockTimer);
     this.engine?.stop();
   }
 
@@ -593,7 +597,7 @@ class RaindownPlugin extends Plugin {
   // How Raindown's directives are read as a note's typed: bare everywhere with bare syntax, and the project's components'
   // bare everywhere, by their names, which componentNames keeps.
   editingOptions() {
-    return { bare: this.settings.bareSyntax, components: this.componentNames ?? [] };
+    return { bare: this.settings.bareSyntax, components: [...BARE_BUILT_INS, ...(this.componentNames ?? [])] };
   }
 
   // The names of the vault's components, read again when its folder changes, so their bare directives are known, or
@@ -617,6 +621,21 @@ class RaindownPlugin extends Plugin {
     const uses = new RegExp(String.raw`(?:<!--|<\{|^)[ \t]*:?${name}\b`, 'm');
     clearTimeout(this.componentTimer);
     this.componentTimer = setTimeout(() => this.writeBackAll((markdown) => uses.test(markdown)), DELAY);
+  }
+
+  // A note changed which writes back each note with a Block: that copies from it after a pause.
+  blockSourceChanged(file) {
+    if (!this.settings.writeBack || !BARE_BUILT_INS.includes('Block') || file.extension !== 'md') return;
+
+    this.blockSources ??= new Set();
+    this.blockSources.add(file.basename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    clearTimeout(this.blockTimer);
+    this.blockTimer = setTimeout(() => {
+      const names = [...this.blockSources].join('|');
+      this.blockSources.clear();
+      const copies = new RegExp(String.raw`Block:[ \t]+(?:!?\[\[)?(?:[^\]|#\n]*/)?(?:${names})(?:\.md)?(?:[#|\]]|[ \t]*$)`, 'im');
+      this.writeBackAll((markdown) => copies.test(markdown));
+    }, DELAY);
   }
 
   // Writes back each note the test picks, one after another, and says how many changed if asked.

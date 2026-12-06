@@ -388,6 +388,27 @@ test('writes back each note that uses a component when the component changes, af
   assert.deepEqual(engine.asked.map(({ path }) => path), ['a.md']);
 });
 
+test('writes back each note with a Block: copying from a note when that note changes, after a pause', async () => {
+  const notes = {
+    'a.md': 'Block: [[Meeting notes#^ship]]\n', 'b.md': '<!-- Block: [[Plan]] -->\n<!-- :Block -->\n',
+    'c.md': 'Block: [[notes/meeting notes|minutes]]\n', 'd.md': 'Block: Meeting notes#^ship\n', 'e.md': 'Block: Meeting notes later\n',
+    'Meeting notes.md': 'Ship it ^ship\n', 'Plan.md': 'Plan\n'
+  };
+  const { raindown, engine } = await plugin();
+  const files = Object.keys(notes).map((path) => ({ path, basename: path.replace(/\.md$/, ''), extension: 'md' }));
+  Object.assign(raindown.app.vault, {
+    getMarkdownFiles: () => files,
+    cachedRead: async (file) => notes[file.path],
+    read: async (file) => notes[file.path],
+    process: async (file, change) => { notes[file.path] = change(notes[file.path]); }
+  });
+
+  raindown.blockSourceChanged(files[5]);
+  raindown.blockSourceChanged(files[6]);
+  await new Promise((resolve) => { setTimeout(resolve, 1100); });
+  assert.deepEqual(engine.asked.map(({ path }) => path), ['a.md', 'b.md', 'c.md', 'd.md']);
+});
+
 test("finds the line of Raindown's error, to underline it", () => {
   assert.equal(RaindownPlugin.errorLine('raindown: n.md: <!-- toc: --> on line 7 needs <!-- :toc -->'), 7);
   assert.equal(RaindownPlugin.errorLine('raindown: n.md: wrong number of arguments'), null);
@@ -408,7 +429,7 @@ test("completes directive names, with the project's own nodes", async () => {
   assert.equal(suggest.onTrigger({ line: 0, ch: 2 }, editor('to'), note).query, 'to');
   assert.equal(suggest.onTrigger({ line: 0, ch: 9 }, editor('A note to'), note), null);
   assert.deepEqual(await suggest.getSuggestions({ query: 'c', file: note }), ['chart', 'Changelog']);
-  assert.deepEqual(await suggest.getSuggestions({ query: 'B', file: note }), ['BookCard']);
+  assert.deepEqual(await suggest.getSuggestions({ query: 'B', file: note }), ['Block', 'BookCard']);
   assert.deepEqual(await suggest.getSuggestions({ query: 'ta', file: note }), ['table']);
 });
 

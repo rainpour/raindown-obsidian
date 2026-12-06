@@ -1,0 +1,9 @@
+{
+  "id": "blocks",
+  "name": "Blocks",
+  "minAppVersion": "1.4.0",
+  "description": "Embeds that work outside Obsidian. Copy a block, section or note into another as plain Markdown that stays up to date, so AI agents, GitHub and other apps read the text and not a link.",
+  "author": "Raindown",
+  "authorUrl": "https://raindown.dev",
+  "isDesktopOnly": false
+}

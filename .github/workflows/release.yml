@@ -82,55 +82,71 @@ jobs:
             build/components/main.js
             build/components/manifest.json
             build/components/styles.css
+            build/blocks/main.js
+            build/blocks/manifest.json
+            build/blocks/styles.css
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --title "$GITHUB_REF_NAME" --generate-notes
-      # Components, the plugin for beginners, which bin/build builds into build/components, released from its own
-      # repository, as Obsidian lists each plugin from one: the source it's built from, as scripts/mirror_components
-      # copies it, as Obsidian needs a plugin's source in its repository, and its manifest and versions, on its main
-      # branch, which Obsidian reads its version from, then a release of the same version with its files. COMPONENTS_TOKEN, a secret, can write
-      # to that repository. Without it, it's skipped, with a warning, as the plugin's released already.
-      - name: Release Components
+      # Components and Blocks, which bin/build builds into build/, each released from its own repository as Obsidian lists
+      # each plugin from one. scripts/mirror_edition copies the source it's built from there with its manifest and versions,
+      # which Obsidian reads its version from, then it's released at the same version with its files. COMPONENTS_TOKEN and
+      # BLOCKS_TOKEN are secrets that can write to each repository. Without one its edition's skipped with a warning.
+      - name: Release Components and Blocks
         if: startsWith(github.ref, 'refs/tags/')
         env:
-          GH_TOKEN: ${{ secrets.COMPONENTS_TOKEN }}
+          COMPONENTS_TOKEN: ${{ secrets.COMPONENTS_TOKEN }}
+          BLOCKS_TOKEN: ${{ secrets.BLOCKS_TOKEN }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then echo "::warning::Components wasn't released, as there's no COMPONENTS_TOKEN"; exit 0; fi
-          git clone "https://x-access-token:${GH_TOKEN}@github.com/rainpour/obsidian-components.git" build/obsidian-components
-          scripts/mirror_components build/obsidian-components HEAD
-          cd build/obsidian-components
-          cp ../components/manifest.json manifest.json
-          node -e "const fs = require('fs'); const versions = require('./versions.json'); versions[process.argv[1]] = require('./manifest.json').minAppVersion; fs.writeFileSync('versions.json', JSON.stringify(versions, null, 2) + '\n')" "$GITHUB_REF_NAME"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add --all
-          git diff --cached --quiet || git commit -m "$GITHUB_REF_NAME, from rainpour/raindown-obsidian"
-          git pull --rebase origin main
-          git push origin main
-          gh release create "$GITHUB_REF_NAME" --repo rainpour/obsidian-components ../components/main.js ../components/manifest.json ../components/styles.css \
-            --title "$GITHUB_REF_NAME" --notes "Built with the Raindown plugin's release $GITHUB_REF_NAME, from rainpour/raindown-obsidian."
+          for edition in components blocks; do
+            token_name="${edition^^}_TOKEN"
+            export GH_TOKEN="${!token_name}"
+            if [ -z "$GH_TOKEN" ]; then echo "::warning::$edition wasn't released, as there's no $token_name"; continue; fi
+            git clone "https://x-access-token:${GH_TOKEN}@github.com/rainpour/obsidian-$edition.git" "build/obsidian-$edition"
+            scripts/mirror_edition "$edition" "build/obsidian-$edition" HEAD
+            (
+              cd "build/obsidian-$edition"
+              cp "../$edition/manifest.json" manifest.json
+              node -e "const fs = require('fs'); const versions = require('./versions.json'); versions[process.argv[1]] = require('./manifest.json').minAppVersion; fs.writeFileSync('versions.json', JSON.stringify(versions, null, 2) + '\n')" "$GITHUB_REF_NAME"
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git add --all
+              git diff --cached --quiet || git commit -m "$GITHUB_REF_NAME, from rainpour/raindown-obsidian"
+              git pull --rebase origin main
+              git push origin main
+              gh release create "$GITHUB_REF_NAME" --repo "rainpour/obsidian-$edition" "../$edition/main.js" "../$edition/manifest.json" "../$edition/styles.css" \
+                --title "$GITHUB_REF_NAME" --notes "Built with the Raindown plugin's release $GITHUB_REF_NAME, from rainpour/raindown-obsidian."
+            )
+          done
 
-  # Components' repository's own files, like its README, from components/repository, on each push to main, so a change
-  # to them is there in a minute, rather than at the next release, which copies the plugin's source there too.
-  components:
+  # Components' and Blocks' repositories' own files like their READMEs from EDITION/repository on each push to main, so a
+  # change to them is there in a minute rather than at the next release, which copies the plugin's source there too.
+  editions:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: Update Components' repository
+      - name: Update Components' and Blocks' repositories
         env:
-          GH_TOKEN: ${{ secrets.COMPONENTS_TOKEN }}
+          COMPONENTS_TOKEN: ${{ secrets.COMPONENTS_TOKEN }}
+          BLOCKS_TOKEN: ${{ secrets.BLOCKS_TOKEN }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then echo "::warning::Components' repository wasn't updated, as there's no COMPONENTS_TOKEN"; exit 0; fi
-          git clone "https://x-access-token:${GH_TOKEN}@github.com/rainpour/obsidian-components.git" build/obsidian-components
-          scripts/mirror_components build/obsidian-components
-          cd build/obsidian-components
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add --all
-          git diff --cached --quiet && exit 0
-          git commit -m "Its files, from rainpour/raindown-obsidian@${GITHUB_SHA::7}"
-          git pull --rebase origin main
-          git push origin main
+          for edition in components blocks; do
+            token_name="${edition^^}_TOKEN"
+            token="${!token_name}"
+            if [ -z "$token" ]; then echo "::warning::$edition's repository wasn't updated, as there's no $token_name"; continue; fi
+            git clone "https://x-access-token:${token}@github.com/rainpour/obsidian-$edition.git" "build/obsidian-$edition"
+            scripts/mirror_edition "$edition" "build/obsidian-$edition"
+            (
+              cd "build/obsidian-$edition"
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git add --all
+              git diff --cached --quiet && exit 0
+              git commit -m "Its files, from rainpour/raindown-obsidian@${GITHUB_SHA::7}"
+              git pull --rebase origin main
+              git push origin main
+            )
+          done
