@@ -1,5 +1,5 @@
 Ruby without Asyncify collecting garbage only between requests, for the plugin's module for engines with JSPI, which
-scripts/ruby_wasm.rb builds with this with --jspi, beside ruby-4.0-jspi.patch, with RB_WASM_IDLE_GC. Its configure
+scripts/ruby_wasm.rb builds with this beside ruby-4.0-jspi.patch, with RB_WASM_IDLE_GC. Its configure
 spills no locals to the stack in memory, which would cost 15 to 25% of Ruby's C, so garbage collection can't see what
 Ruby's C holds in WebAssembly's locals, and only collects in rb_wasm_jspi_gc, which the worker calls after each
 request, with no Ruby on the stack:
