@@ -1,10 +1,9 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Builds main.js, which Obsidian loads, from src/, with Raindown inside it: ruby.wasm's modules, Ruby compiled to
-# WebAssembly, compressed with gzip, in Z85, with only the Ruby files Raindown loads, ruby.wasm's browser bundle and the
-# worker that runs it. One module's without Asyncify, which the worker uses where the engine has JSPI, and the other's
-# Asyncify's, where it hasn't, like Safari.
+# Builds main.js, which Obsidian loads, from src/, with Raindown inside it: ruby.wasm's module, Ruby compiled to
+# WebAssembly without Asyncify for engines with JSPI, compressed with gzip, in Z85, with only the Ruby files Raindown
+# loads, ruby.wasm's browser bundle and the worker that runs it.
 #   1. scripts/trace.rb writes back test/vault with a Raindown checkout, RAINDOWN_DIR or ../raindown, natively, in the
 #      same Ruby as ruby.wasm's, and lists what it wrote and the standard library files and gems that loaded, in
 #      build/loaded.json.
@@ -13,17 +12,16 @@
 #   3. With WASMTIME, each Ruby file's compiled to bytecode, at /bytecode, by ruby.wasm's WASI build, which is the same
 #      Ruby as the module, so src/bytecode.rb loads it rather than its source, halving how long Raindown takes to load.
 #      Its source is then left empty, so only its bytecode's packed.
-#   4. build/root's files go into main.js, which the worker gives Ruby, rather than either module, as wasi-vfs can't pack
-#      the one without Asyncify. The modules are built by scripts/ruby_wasm.rb the first time, with only the extensions
-#      Raindown uses, and Ruby patched with wasm/patches, which takes a while, the one without Asyncify from the
-#      wasi-sdk and Binaryen downloaded into build/runtime, or WASI_SDK_PATH and BINARYEN.
-#   5. scripts/smoke.js runs main.js's worker on test/vault, with Node, and checks it wrote back what step 1 did, and
-#      scripts/jumps.js checks Ruby's jumps in the module are native Ruby's, with each module, the one without Asyncify
-#      with Node 26's JSPI. scripts/together.js then runs Components and Blocks and Lists on one vault and checks none
+#   4. build/root's files go into main.js, which the worker gives Ruby, rather than the module, as wasi-vfs can't pack
+#      one without Asyncify. The module's built by scripts/ruby_wasm.rb the first time, with only the extensions
+#      Raindown uses, and Ruby patched with wasm/patches, which takes a while, from the wasi-sdk and Binaryen downloaded
+#      into build/runtime, or WASI_SDK_PATH and BINARYEN.
+#   5. scripts/smoke.js runs main.js's worker on test/vault, with Node 26's JSPI, and checks it wrote back what step 1
+#      did, and scripts/jumps.js checks Ruby's jumps in the module are native Ruby's. scripts/together.js then runs Components and Blocks and Lists on one vault and checks none
 #      loses the others' writes. They're skipped without Node, except in CI.
 # Releases are built by CI, with Raindown at RAINDOWN_VERSION, and main.js isn't committed.
 # ruby.wasm's WASI build and npm package are downloaded into build/runtime, or are RUBY_WASI and RUBY_NPM, and its
-# modules are built there, or are RUBY_WASM and RUBY_WASM_JSPI, with rbwasm and the js gem from wasm/Gemfile.
+# module's built there, or is RUBY_WASM, with rbwasm and the js gem from wasm/Gemfile.
 #   BUNDLE_GEMFILE=../raindown/Gemfile bundle install
 #   BUNDLE_GEMFILE=wasm/Gemfile bundle install
 #   BUNDLE_GEMFILE=wasm/Gemfile RAINDOWN_DIR=../raindown WASMTIME=~/.wasmtime/bin/wasmtime bundle exec bin/build
@@ -89,26 +87,23 @@ def ruby_wasi
                                                  "ruby-#{RUBY}-wasm32-unknown-wasip1-full.tar.gz"), "ruby-#{RUBY}-wasm32-unknown-wasip1-full")
 end
 
-# ruby.wasm's module, built with only the extensions Raindown uses, and Ruby's source patched with wasm/patches, named
-# by what it's built from, so a change to them builds it again, or without Asyncify, with jspi, from the wasi-sdk and
-# Binaryen it needs.
-def ruby_module(jspi: false)
-  given = ENV[jspi ? 'RUBY_WASM_JSPI' : 'RUBY_WASM']
-  return File.expand_path(given) if given
+# ruby.wasm's module without Asyncify, built with only the extensions Raindown uses, and Ruby's source patched with
+# wasm/patches, named by what it's built from, so a change to them builds it again.
+def ruby_module
+  return File.expand_path(ENV['RUBY_WASM']) if ENV['RUBY_WASM']
 
   patches = Dir.glob('wasm/patches/**/*.patch', base: ROOT).sort
   inputs = [File.read(File.join(ROOT, 'scripts', 'ruby_wasm.rb')), WASM_LOCKED, *patches.map { File.read(File.join(ROOT, it)) }].join
-  path = File.join(BUILD, 'module', "ruby-#{'jspi-' if jspi}#{Digest::SHA256.hexdigest(inputs)[0, 12]}.wasm")
+  path = File.join(BUILD, 'module', "ruby-#{Digest::SHA256.hexdigest(inputs)[0, 12]}.wasm")
   return path if File.exist?(path)
 
   FileUtils.mkdir_p(File.dirname(path))
-  env = WASM_GEMS.merge('RUBY_WASM_ROOT' => File.join(BUILD, 'ruby_wasm'))
-  env = env.merge('WASI_SDK_PATH' => wasi_sdk, 'BINARYEN' => binaryen) if jspi
-  run(env, *BUNDLED, 'ruby', File.join(ROOT, 'scripts', 'ruby_wasm.rb'), path, *('--jspi' if jspi))
+  env = WASM_GEMS.merge('RUBY_WASM_ROOT' => File.join(BUILD, 'ruby_wasm'), 'WASI_SDK_PATH' => wasi_sdk, 'BINARYEN' => binaryen)
+  run(env, *BUNDLED, 'ruby', File.join(ROOT, 'scripts', 'ruby_wasm.rb'), path)
   path
 end
 
-# The wasi-sdk and Binaryen the module without Asyncify's built with, for this computer, as their releases name it: a
+# The wasi-sdk and Binaryen the module's built with, for this computer, as their releases name it: a
 # wasi-sdk with LLVM 19 or later, whose setjmp keeps its state in the jmp_buf, rather than allocating, and Binaryen
 # 131, newer than rbwasm's 108, which it's built and timed with.
 WASI_SDK_VERSION = '34'
@@ -229,8 +224,6 @@ end
 full_root = packed_root('full', BUILD)
 wasm = File.join(BUILD, 'raindown.wasm')
 FileUtils.cp(ruby_module, wasm)
-wasm_jspi = File.join(BUILD, 'raindown-jspi.wasm')
-FileUtils.cp(ruby_module(jspi: true), wasm_jspi)
 
 # main.js, with the worker's code after Raindown's services.js. The browser bundle only gives DefaultRubyVM, which can't take Ruby's arguments, so it gives RubyVM and the
 # WASI classes too. Each of src/'s files is a module, as Node would load it, for Obsidian, which loads one file, as is
@@ -242,14 +235,7 @@ end
 abort "ruby.wasm's browser bundle no longer exports DefaultRubyVM where it did" unless browser.include?('Object.assign(exports, { RubyVM')
 worker = [browser, File.read(SERVICES), File.read(File.join(ROOT, 'src', 'worker.js'))].join("\n")
 compressed = gzipped(wasm)
-compressed_jspi = gzipped(wasm_jspi)
-runtime = {
-  wasm: z85(compressed),
-  wasmSize: compressed.bytesize,
-  wasmJspi: z85(compressed_jspi),
-  wasmJspiSize: compressed_jspi.bytesize,
-  worker:
-}
+runtime = { wasm: z85(compressed), wasmSize: compressed.bytesize, worker: }
 edition = File.read(File.join(ROOT, 'src', 'edition.js'))
 sources = {
   './runtime' => "module.exports = #{JSON.generate(runtime.merge(full_root))};",
@@ -297,18 +283,14 @@ version = JSON.parse(File.read(File.join(ROOT, 'manifest.json'))).fetch('version
   File.write(File.join(folder, 'manifest.json'), "#{JSON.pretty_generate({ 'id' => manifest['id'], 'name' => manifest['name'], 'version' => version, **manifest.except('id', 'name') })}\n")
   FileUtils.cp(File.join(ROOT, 'styles.css'), folder)
 end
-puts format('Built main.js: %.2f MB, Components\' %.2f MB, Blocks\' %.2f MB and Lists\' %.2f MB, with ruby.wasm\'s modules of %.2f MB, ' \
-            'and %.2f MB without Asyncify', *[ROOT, *%w[components blocks lists].map { File.join(BUILD, it) }].map { File.size(File.join(it, 'main.js')) / 1e6 },
-            File.size(wasm) / 1e6, File.size(wasm_jspi) / 1e6)
-# Node runs the smoke test, then Ruby's jumps, which wasm/patches changes, in the module, against native Ruby's, with
-# Asyncify's module, with JSPI hidden, as in Safari, then with the one without it, with Node 26's JSPI.
-# CI has Node, so a release is always checked, but working on the plugin doesn't need it.
+puts format('Built main.js: %.2f MB, Components\' %.2f MB, Blocks\' %.2f MB and Lists\' %.2f MB, with ruby.wasm\'s module of %.2f MB',
+            *[ROOT, *%w[components blocks lists].map { File.join(BUILD, it) }].map { File.size(File.join(it, 'main.js')) / 1e6 },
+            File.size(wasm) / 1e6)
+# Node 26 runs the smoke test with JSPI, then Ruby's jumps, which wasm/patches changes, in the module, against native
+# Ruby's. CI has Node, so a release is always checked, but working on the plugin doesn't need it.
 if ENV['CI'] || system('node', '--version', out: File::NULL, err: File::NULL)
-  browser_bundle = File.join(ruby_npm, 'browser.umd.js')
-  run({ 'RAINDOWN_WITHOUT_JSPI' => '1' }, 'node', File.join(ROOT, 'scripts', 'smoke.js'))
-  run(*MISE, 'node', File.join(ROOT, 'scripts', 'jumps.js'), wasm, browser_bundle, STAGE)
   run('node', File.join(ROOT, 'scripts', 'smoke.js'))
-  run(*MISE, 'node', File.join(ROOT, 'scripts', 'jumps.js'), wasm_jspi, browser_bundle, STAGE)
+  run(*MISE, 'node', File.join(ROOT, 'scripts', 'jumps.js'), wasm, File.join(ruby_npm, 'browser.umd.js'), STAGE)
   run('node', File.join(ROOT, 'scripts', 'together.js'))
 else
   puts 'Smoke test skipped: no Node, which CI runs it with'

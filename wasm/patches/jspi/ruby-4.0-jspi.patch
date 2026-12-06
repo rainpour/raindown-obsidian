@@ -1,5 +1,5 @@
 Ruby 4.0 in WebAssembly without Asyncify, for the plugin's module for engines with JSPI, JavaScript Promise
-Integration, which scripts/ruby_wasm.rb builds with this with --jspi, rather than the jumps patch, with the shapes
+Integration, which scripts/ruby_wasm.rb builds with this, with the shapes
 patch, and ruby-4.0-jspi-idle-gc.patch, from a wasi-sdk with LLVM 19 or later and Binaryen 131, which bin/build
 downloads.
 

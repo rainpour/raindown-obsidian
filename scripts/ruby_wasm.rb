@@ -10,23 +10,20 @@
 # before, so it's built clean. Ruby's source is patched with wasm/patches, which make its jumps, like an exception, a
 # break or an ensure, many times faster in WebAssembly, as each patch says. rbwasm only
 # patches the source as it extracts it, so one extracted before is extracted again. Then it strips its debug sections,
-# as the npm package's is. It isn't packed with Ruby's files, with wasi-vfs, which can't compile the module without
-# Asyncify, but main.js has them, which the worker gives Ruby, so both modules have them once.
-# With --jspi, it's the module without Asyncify, for engines with JSPI, patched with wasm/patches/jspi,
-# rather than the jumps patch, from the wasi-sdk WASI_SDK_PATH is and the Binaryen BINARYEN is, which bin/build
-# downloads, put first in PATH here, where rbwasm finds wasm-opt, as Bundler gives PATH back as it was before bin/build.
+# as the npm package's is. It isn't packed with Ruby's files, with wasi-vfs, which can't compile a module without
+# Asyncify, but main.js has them, which the worker gives Ruby.
+# It's built without Asyncify, for engines with JSPI, patched with wasm/patches/jspi too, from the wasi-sdk
+# WASI_SDK_PATH is and the Binaryen BINARYEN is, which bin/build downloads, put first in PATH here, where rbwasm finds
+# wasm-opt, as Bundler gives PATH back as it was before bin/build.
 # bin/build runs it, with wasm/Gemfile's gems:
-#   BUNDLE_GEMFILE=wasm/Gemfile RUBY_WASM_ROOT=build/ruby_wasm bundle exec ruby scripts/ruby_wasm.rb OUTPUT [--jspi]
+#   BUNDLE_GEMFILE=wasm/Gemfile RUBY_WASM_ROOT=build/ruby_wasm bundle exec ruby scripts/ruby_wasm.rb OUTPUT
 require 'fileutils'
 require 'ruby_wasm'
 require 'ruby_wasm/cli'
 require 'tmpdir'
 
 RUBY_VERSION_BUILT = '4.0'
-JSPI = ARGV.include?('--jspi')
-PATCHES = Dir[File.expand_path("../wasm/patches/ruby-#{RUBY_VERSION_BUILT}-*.patch", __dir__)]
-          .then { JSPI ? it.grep_v(/-jumps\.patch\z/) + Dir[File.expand_path('../wasm/patches/jspi/*.patch', __dir__)] : it }
-          .sort.freeze
+PATCHES = Dir[File.expand_path("../wasm/patches/**/ruby-#{RUBY_VERSION_BUILT}-*.patch", __dir__)].sort.freeze
 
 TRANSCODERS_LEFT_OUT = %w[
   big5 chinese gb18030 gbk korean japanese japanese_euc japanese_sjis iso2022 emoji emoji_iso2022_kddi emoji_sjis_docomo
@@ -70,7 +67,7 @@ module HostRubyWithoutOpenSSL
 end
 RubyWasm::BaseRubyProduct.prepend(HostRubyWithoutOpenSSL)
 
-# Without Asyncify, with --jspi: setjmp from WebAssembly exception handling, RB_WASM_EH and RB_WASM_IDLE_GC, for the
+# Without Asyncify: setjmp from WebAssembly exception handling, RB_WASM_EH and RB_WASM_IDLE_GC, for the
 # patches, which collect garbage only between requests, and wasm-opt's options without -g, as Binaryen's DWARF
 # handling fails on Ruby's, after the patched configure's passes.
 module WithoutAsyncify
@@ -88,10 +85,8 @@ module WithoutAsyncify
     args + ['LIBS=-lsetjmp', 'wasmoptflags=-O3 --strip-dwarf --enable-exception-handling']
   end
 end
-if JSPI
-  RubyWasm::CrossRubyProduct.prepend(WithoutAsyncify)
-  ENV['PATH'] = "#{File.join(ENV.fetch('BINARYEN'), 'bin')}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}"
-end
+RubyWasm::CrossRubyProduct.prepend(WithoutAsyncify)
+ENV['PATH'] = "#{File.join(ENV.fetch('BINARYEN'), 'bin')}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}"
 
 # The module as it's linked, without wasi-vfs packing Ruby's files into it, which main.js has, once rbwasm's extension,
 # with wasi-vfs, loads.
@@ -158,5 +153,5 @@ Dir.mktmpdir do |dir|
   )
   File.binwrite(output, Stripped.module_bytes(File.binread(built)))
 end
-puts format('Built ruby.wasm%s: %.1f MB, with %s, patched with %s', JSPI ? ' without Asyncify' : '', File.size(output) / 1e6, EXTENSIONS.tr(',', ' '),
+puts format('Built ruby.wasm without Asyncify: %.1f MB, with %s, patched with %s', File.size(output) / 1e6, EXTENSIONS.tr(',', ' '),
             PATCHES.map { File.basename(it) }.join(', '))

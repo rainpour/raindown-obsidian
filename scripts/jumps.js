@@ -5,8 +5,7 @@
 // is native Ruby's. So a mistake in wasm/patches, or a ruby.wasm update, that changes how a jump's caught, like an
 // ensure that doesn't run, fails the build. bin/build runs it after the smoke test.
 //   node scripts/jumps.js build/raindown.wasm build/runtime/npm-4.0/package/dist/browser.umd.js build/root
-// Ruby's files are build/root's, as main.js has them. A module without Asyncify, which imports rb_wasm_jspi, runs it in
-// a Fiber through rb_wasm_jspi_eval, with Node 26's JSPI, rather than evalAsync.
+// Ruby's files are build/root's, as main.js has them. It runs through rb_wasm_jspi_eval with Node 26's JSPI.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -61,28 +60,20 @@ const JSPI_RUBY = 'module RbWasmJSPI; class << self; attr_writer :entry, :fiber;
 async function inWasm(module, code, fiber) {
   const { RubyVM, WASI, OpenFile, File, PreopenDirectory, Directory } = rubyWasm();
   const root = new PreopenDirectory('/', rootFolder ? folderContents(rootFolder, { File, Directory }) : new Map());
-  const jspi = WebAssembly.Module.imports(module).some((entry) => entry.module === 'rb_wasm_jspi');
   const wasi = new WASI([], [], [...[0, 1, 2].map(() => new OpenFile(new File([]))), root], { debug: false });
   const exported = {};
-  const addToImports = (imports) => { if (jspi) imports.rb_wasm_jspi = jspiImports(exported); };
+  const addToImports = (imports) => { imports.rb_wasm_jspi = jspiImports(exported); };
   const { vm, instance } = await RubyVM.instantiateModule({ module, wasip1: wasi, args: ['ruby.wasm', '--disable-gems', '-EUTF-8', '-e_=0'], addToImports });
-  if (jspi) {
-    exported.fiberStart = WebAssembly.promising(instance.exports.rb_wasm_jspi_fiber_start);
-    vm.eval(JSPI_RUBY);
-  }
+  exported.fiberStart = WebAssembly.promising(instance.exports.rb_wasm_jspi_fiber_start);
+  vm.eval(JSPI_RUBY);
   // As the worker starts Ruby, so files packed as bytecode only are loaded from it.
   vm.eval("require 'rbconfig'\nrequire '/engine/bytecode' if File.exist?('/engine/bytecode.rb')");
   const script = `IN_FIBER = ${fiber}\n${code}`;
-  let lines;
-  if (jspi) {
-    root.dir.contents.set('jumps_suite.rb', new File(new TextEncoder().encode(script)));
-    vm.eval(`RbWasmJSPI.fiber = ${fiber}`);
-    vm.eval("RbWasmJSPI.entry = -> { eval(File.read('/jumps_suite.rb'), TOPLEVEL_BINDING, 'jumps_suite.rb') }");
-    await WebAssembly.promising(instance.exports.rb_wasm_jspi_eval)();
-    lines = vm.eval('RbWasmJSPI.take');
-  } else if (fiber) lines = await vm.evalAsync(script);
-  else lines = vm.eval(script);
-  return lines.toString().split('\n');
+  root.dir.contents.set('jumps_suite.rb', new File(new TextEncoder().encode(script)));
+  vm.eval(`RbWasmJSPI.fiber = ${fiber}`);
+  vm.eval("RbWasmJSPI.entry = -> { eval(File.read('/jumps_suite.rb'), TOPLEVEL_BINDING, 'jumps_suite.rb') }");
+  await WebAssembly.promising(instance.exports.rb_wasm_jspi_eval)();
+  return vm.eval('RbWasmJSPI.take').toString().split('\n');
 }
 
 function natively() {

@@ -309,6 +309,21 @@ test("starts Raindown again after a pause once its memory's past 512 MB, or once
   engine.stop();
 });
 
+test('starts Raindown again sooner on a phone once nothing is waiting past 640 MB', async () => {
+  const { vault } = fakeVault({ 'note.md': '# A' });
+  let memory = 300 * 2 ** 20;
+  const Worker = fakeWorker(({ type }) => (type === 'start' ? { ready: true } : { output: '', warnings: [], written: [], memory }));
+  const engine = new RaindownEngine({ vault }, { runtime: fakeRuntime, Worker, idleRestart: 30, mobile: true });
+  const rewrite = () => engine.rewrite({ path: 'note.md', markdown: '' }, { timeout: 1000 });
+
+  await rewrite();
+  memory = 700 * 2 ** 20;
+  await rewrite();
+  await engine.starting;
+  assert.deepEqual(Worker.made.map((worker) => Boolean(worker.terminated)), [true, false]);
+  engine.stop();
+});
+
 test("stops Raindown when it doesn't answer in time, and starts it again for the next note", async () => {
   const { vault } = fakeVault({ 'note.md': '# A' });
   let answers = false;
@@ -571,6 +586,17 @@ test("writes back another note's change with the cursor resting on a directive b
   raindown.timers.set(file.path, 1);
   await raindown.writeBack(file, { force: true });
   assert.equal(asked.length, 1);
+});
+
+test("says it needs JSPI and doesn't start without it", async (t) => {
+  const { Suspending } = WebAssembly;
+  delete WebAssembly.Suspending;
+  t.after(() => { WebAssembly.Suspending = Suspending; });
+  t.mock.method(console, 'error', () => {});
+
+  const { raindown } = await plugin();
+  assert.match(Notice.messages.at(-1), /needs WebAssembly JSPI/);
+  assert.equal(raindown.settings, undefined);
 });
 
 test('turns off the editions already running when Raindown is turned on', async () => {

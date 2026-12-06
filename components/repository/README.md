@@ -74,7 +74,7 @@ If your template contains any empty lines, for example...
 - **Same output anywhere** - What a component writes is plain Markdown in your note. It reads the same on your phone and in other apps. It shows on GitHub and in search even without Components
 - **No vendor lock-in** - Disable Components tomorrow and your notes are still functional
 - **One place to change** - Edit a component once and every note that uses it updates
-- **Works on mobile** - Components runs on desktop, iPhone, iPad and Android
+- **Works on mobile** - Components runs on desktop, Android, and iPhone and iPad from iOS 27
 
 ## Components compared to templates and embeds
 

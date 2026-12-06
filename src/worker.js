@@ -1,8 +1,8 @@
 'use strict';
 
 // Runs in a Web Worker, after ruby.wasm's browser bundle, which gives it ruby-wasm-wasi, with RubyVM and the WASI
-// classes the build adds to it. It starts Ruby once, from the module without Asyncify where the engine has JSPI, or
-// else Asyncify's, with Raindown's files and the vault mirrored in Ruby's in-memory folders, the vault at /vault, then
+// classes the build adds to it. It starts Ruby once, from the module without Asyncify, which needs JSPI, with
+// Raindown's files and the vault mirrored in Ruby's in-memory folders, the vault at /vault, then
 // writes back each note it's asked to on the Ruby it kept running, so Obsidian never waits for it. Ruby can't wait for
 // Obsidian to read a file, so the plugin sends the vault's files ahead, and each change to them, and gets back the
 // files Raindown wrote, like a table's CSV. Raindown is told which changed at each write-back, and given the front
@@ -25,16 +25,13 @@ let vm;
 // has, which Ruby's given once Raindown's loaded.
 let vaultSent;
 const vaultArrived = new Promise((resolve) => { vaultSent = resolve; });
-// Whether Ruby's the module without Asyncify, which waits for JavaScript, and switches Fibers, with JSPI, JavaScript
-// Promise Integration, where the engine has it, and rb_wasm_jspi_eval, which runs Ruby that can, through
-// WebAssembly.promising, which it waits for, rather than evalAsync.
-let jspi = false;
+// Ruby waits for JavaScript and switches Fibers with JSPI through rb_wasm_jspi_eval and WebAssembly.promising.
 let jspiEval;
 // RbWasmJSPI, called rather than evaluated, and the code its entry runs, set again only when it changes, as evaluating
 // Ruby's source parses and compiles it each time.
 let jspiModule;
 let entryCode;
-// The module without Asyncify's garbage collection, which only collects between requests, with no Ruby on the stack,
+// Ruby's garbage collection, which only collects between requests, with no Ruby on the stack,
 // and Ruby's memory, whose size each answer gives, as it never shrinks.
 let collectGarbage;
 let rubyMemory;
@@ -83,17 +80,16 @@ async function answer(data) {
 }
 
 // The module's compressed with gzip, in Z85, as main.js has it, which the browser decompresses, and the load path is
-// each gem's, as packed. It's the one without Asyncify when the engine sends it, as it has JSPI. Says it's begun, so
+// each gem's, as packed. Says it's begun, so
 // the engine reads the vault meanwhile, rather than before. Answers with how long each step took, in milliseconds from
 // the start, as timings.
-async function start({ wasm, wasmSize, wasmJspi, wasmJspiSize, loadPaths, rootFiles, rootData, rootDataSize, vault = '', edition = 'full' }) {
+async function start({ wasm, wasmSize, loadPaths, rootFiles, rootData, rootDataSize, vault = '', edition = 'full' }) {
   self.postMessage({ type: 'began' });
   const began = performance.now();
   const timings = {};
   const mark = (step) => { timings[step] = Math.round(performance.now() - began); };
   vaultName = vault;
-  jspi = Boolean(wasmJspi);
-  const bytes = jspi ? fromZ85(wasmJspi, wasmJspiSize) : fromZ85(wasm, wasmSize);
+  const bytes = fromZ85(wasm, wasmSize);
   mark('decoded');
   const decompressing = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
     .pipeThrough(new TransformStream({ flush: () => mark('decompressed') }));
@@ -124,15 +120,13 @@ async function start({ wasm, wasmSize, wasmJspi, wasmJspiSize, loadPaths, rootFi
   mark('filesUnpacked');
   const wasi = new WASI([], [], [...[0, 1, 2].map(() => new OpenFile(new File([]))), root], { debug: false });
   const exported = {};
-  const addToImports = (imports) => { if (jspi) imports.rb_wasm_jspi = jspiImports(exported); };
+  const addToImports = (imports) => { imports.rb_wasm_jspi = jspiImports(exported); };
   const { vm: started, instance } = await RubyVM.instantiateModule({ module, wasip1: wasi, args: ARGS, addToImports });
   vm = started;
-  if (jspi) {
-    exported.fiberStart = WebAssembly.promising(instance.exports.rb_wasm_jspi_fiber_start);
-    jspiEval = WebAssembly.promising(instance.exports.rb_wasm_jspi_eval);
-    instance.exports.rb_wasm_jspi_define();
-    collectGarbage = instance.exports.rb_wasm_jspi_gc;
-  }
+  exported.fiberStart = WebAssembly.promising(instance.exports.rb_wasm_jspi_fiber_start);
+  jspiEval = WebAssembly.promising(instance.exports.rb_wasm_jspi_eval);
+  instance.exports.rb_wasm_jspi_define();
+  collectGarbage = instance.exports.rb_wasm_jspi_gc;
   rubyMemory = instance.exports.memory;
   mark('rubyStarted');
   // A vault's .obsidian folder is how Raindown knows it's one, reading a table's path from its top.
@@ -145,11 +139,11 @@ async function start({ wasm, wasmSize, wasmJspi, wasmJspiSize, loadPaths, rootFi
     `$LOAD_PATH.unshift(*${JSON.stringify(loadPaths)})`,
     "require 'engine'",
     "require 'worker'",
-    jspi ? JSPI_RUBY : '',
+    JSPI_RUBY,
     RUBY_EDITIONS[edition],
     'GC.enable'
   ].join('\n'));
-  if (jspi) jspiModule = vm.eval('RbWasmJSPI');
+  jspiModule = vm.eval('RbWasmJSPI');
   mark('raindownLoaded');
   const { files, frontMatters = {} } = await vaultArrived;
   syncFiles({ changed: files });
@@ -159,7 +153,7 @@ async function start({ wasm, wasmSize, wasmJspi, wasmJspiSize, loadPaths, rootFi
   root.dir.contents.set(FRONT_MATTERS, new File(new TextEncoder().encode(JSON.stringify(watched))));
   vm.eval(`RaindownEngine.watch('/${FRONT_MATTERS}')`);
   mark('watching');
-  return { ready: true, timings, jspi };
+  return { ready: true, timings };
 }
 
 // The module, compiled as it's decompressed, where WebAssembly can compile a stream, or else once it's all there.
@@ -272,10 +266,8 @@ class JS::PromiseScheduler
 end
 `;
 
-// Ruby's value for code that can wait for JavaScript: through rb_wasm_jspi_eval without Asyncify, or evalAsync.
+// Ruby's value for code that can wait for JavaScript through rb_wasm_jspi_eval.
 async function evalWaiting(code) {
-  if (!jspi) return vm.evalAsync(code);
-
   if (code !== entryCode) vm.eval(`RbWasmJSPI.entry = -> { ${code} }`);
   entryCode = code;
   await jspiEval();

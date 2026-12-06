@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Each plugin is about 2.8 MB smaller as it only has Ruby for JSPI. iPhone and iPad need iOS 27 or later and an older one shows a notice
+- Phones start Ruby again past 384 MB after a pause or past 640 MB and not desktop's 512 MB and 1 GB
 - A component's bare directive, like `BookCard: title: Dune`, works in every note, without the Bare syntax setting, and is highlighted, as Raindown's own, like `toc:`, still need it
 - Raindown runs inside the plugin, so there's nothing else to install
 - Components is smaller, under 5 MB rather than 5.8, packing only the Ruby it runs, rather than all of Raindown's, with Raindown's next release

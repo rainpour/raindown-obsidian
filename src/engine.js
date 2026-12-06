@@ -12,13 +12,13 @@ const EDITION = require('./edition');
 const NODES_FOLDER = EDITION.folder;
 // How long Raindown has to start and give its first answer, as Ruby starts and loads Raindown first.
 const START_TIMEOUT = 60000;
-// Ruby's memory, past which it's started again once it's had no request for IDLE_RESTART, or past MEMORY_MOST, once
+// Ruby's memory, past which it's started again once it's had no request for IDLE_RESTART, or past most, once
 // nothing's waiting for it, as WebAssembly's never shrinks: it's about 330 MB once Raindown's written back a few notes,
-// as Ruby keeps 280 MB for its shapes, and grows with a heavy note, as the module without Asyncify only collects
-// garbage between requests, or with each request while a Fiber's left suspended. Starting again takes about 400 ms,
-// which a note asked for meanwhile waits for, so it waits for a pause.
-const MEMORY_LIMIT = 512 * 1024 * 1024;
-const MEMORY_MOST = 1024 * 1024 * 1024;
+// as Ruby keeps 280 MB for its shapes, and grows with a heavy note, as Ruby only collects garbage between requests, or
+// with each request while a Fiber's left suspended. Starting again takes about 400 ms, which a note asked for
+// meanwhile waits for, so it waits for a pause. Phones have less memory to spare so they start it again sooner.
+const MB = 1024 * 1024;
+const MEMORY = { desktop: { limit: 512 * MB, most: 1024 * MB }, mobile: { limit: 384 * MB, most: 640 * MB } };
 const IDLE_RESTART = 30000;
 // A link-local host, as a URL has it, like cloud metadata at 169.254.169.254, however it was written, which an
 // endpoint can't request, as with curl in Raindown.
@@ -29,13 +29,14 @@ class RaindownEngine {
   // endpoints' requests, as Obsidian's does.
   constructor(app, {
     runtime = () => require('./runtime'), Worker = globalThis.Worker, requestUrl = (request) => require('obsidian').requestUrl(request),
-    idleRestart = IDLE_RESTART
+    idleRestart = IDLE_RESTART, mobile = false
   } = {}) {
     this.app = app;
     this.runtime = runtime;
     this.Worker = Worker;
     this.requestUrl = requestUrl;
     this.idleRestart = idleRestart;
+    this.memory = mobile ? MEMORY.mobile : MEMORY.desktop;
     this.pending = new Map();
     this.nextId = 1;
   }
@@ -73,12 +74,13 @@ class RaindownEngine {
   start() {
     this.starting ??= (async () => {
       const began = performance.now();
-      const { wasm, wasmSize, wasmJspi, wasmJspiSize, worker, loadPaths, rootFiles, rootData, rootDataSize } = this.runtime();
+      if (!hasJspi()) throw new Error(WITHOUT_JSPI);
+      const { wasm, wasmSize, worker, loadPaths, rootFiles, rootData, rootDataSize } = this.runtime();
       this.worker = new this.Worker(URL.createObjectURL(new Blob([worker], { type: 'text/javascript' })));
       this.worker.onmessage = ({ data }) => this.receive(data);
       this.worker.onerror = (event) => this.fail(new Error(`Raindown stopped: ${event.message}`));
       const vault = this.app.vault.getName?.() ?? '';
-      const started = this.ask({ type: 'start', ...moduleRun({ wasm, wasmSize, wasmJspi, wasmJspiSize }), loadPaths, rootFiles, rootData, rootDataSize, vault, edition: EDITION.name }, START_TIMEOUT);
+      const started = this.ask({ type: 'start', wasm, wasmSize, loadPaths, rootFiles, rootData, rootDataSize, vault, edition: EDITION.name }, START_TIMEOUT);
       await Promise.race([new Promise((resolve) => { this.workerBegan = resolve; }), started]);
       const [files, nodes] = [[], new Map()];
       await this.readFolder('', files, nodes);
@@ -86,13 +88,11 @@ class RaindownEngine {
       const frontMatters = Object.fromEntries(files.flatMap(([path]) => this.frontMatter(path)));
       const vaultRead = Math.round(performance.now() - began);
       this.worker.postMessage({ type: 'vault', files, frontMatters }, files.map(([, bytes]) => bytes));
-      const { timings, jspi } = await started;
+      const { timings } = await started;
       // How long starting took, in milliseconds: reading the vault, which the worker's steps overlap, each of those,
       // from when the worker began, and in all.
       this.timings = { vaultRead, ...timings, started: Math.round(performance.now() - began) };
-      // Whether Ruby's the module without Asyncify, which waits with JSPI, or Asyncify's, where the engine hasn't got it.
-      this.jspi = jspi;
-      console.debug(`Raindown started, with ${jspi ? 'JSPI' : 'Asyncify'}`, this.timings);
+      console.debug('Raindown started', this.timings);
     })();
     this.starting.catch(() => this.stop());
 
@@ -103,15 +103,15 @@ class RaindownEngine {
   // far too big, as each answer gives its size, which never shrinks.
   restartIfBig(memory) {
     clearTimeout(this.restarting);
-    if (memory > MEMORY_MOST) return this.restartWhenIdle();
-    if (memory > MEMORY_LIMIT) this.restarting = setTimeout(() => this.restartWhenIdle(), this.idleRestart);
+    if (memory > this.memory.most) return this.restartWhenIdle();
+    if (memory > this.memory.limit) this.restarting = setTimeout(() => this.restartWhenIdle(), this.idleRestart);
   }
 
   // Started again once nothing's waiting for it, as stopping fails what is.
   restartWhenIdle() {
     if (this.pending.size) return;
 
-    console.debug('Raindown starting again, as its memory grew past', MEMORY_LIMIT / 2 ** 20, 'MB');
+    console.debug('Raindown starting again, as its memory grew past', this.memory.limit / MB, 'MB');
     this.stop();
     this.start().catch(() => {});
   }
@@ -263,17 +263,15 @@ function round(milliseconds) {
   return Math.round(milliseconds * 10) / 10;
 }
 
-// The module the worker runs: without Asyncify where the engine has JSPI, as the worker's is the same engine, or else
-// Asyncify's, so it's sent only that one.
-function moduleRun({ wasm, wasmSize, wasmJspi, wasmJspiSize }) {
-  const jspi = wasmJspi && typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function';
-  if (jspi) return { wasmJspi, wasmJspiSize };
+// Ruby's module waits for JavaScript with JSPI which iOS has from iOS 27.
+const WITHOUT_JSPI = `${EDITION.title} needs WebAssembly JSPI. Update to iOS 27 or later or update Android System WebView.`;
 
-  return { wasm, wasmSize };
+function hasJspi() {
+  return typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function';
 }
 
 function mirrored(path) {
   return MIRRORED.test(path);
 }
 
-module.exports = { RaindownEngine };
+module.exports = { RaindownEngine, hasJspi, WITHOUT_JSPI };

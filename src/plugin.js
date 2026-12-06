@@ -6,7 +6,7 @@
 const {
   EditorSuggest, MarkdownRenderer, Notice, Platform, Plugin, PluginSettingTab, Setting, Vault, editorInfoField
 } = require('obsidian');
-const { RaindownEngine } = require('./engine');
+const { RaindownEngine, hasJspi, WITHOUT_JSPI } = require('./engine');
 const EDITION = require('./edition');
 const {
   BLOCK_COMMENT, alignTables, carriedOnCell, cellToggleAt, directiveTokens, enteredCell, inFixedCell, inFormulaCell, offsetOf, orphanedRows, positionOf, tabbedCell, tableFiles, tableLines
@@ -429,10 +429,15 @@ class RaindownPlugin extends Plugin {
   async onload() {
     // Raindown does all Components does, so with it on, Components stays off, rather than both writing back each note.
     if (!EDITION.full && this.app.plugins?.enabledPlugins?.has('raindown')) return void new Notice(STEPPED_ASIDE);
+    // The notice stays until it's clicked as nothing else works without JSPI.
+    if (!hasJspi()) {
+      console.error(WITHOUT_JSPI);
+      return void new Notice(WITHOUT_JSPI, 0);
+    }
     // Editions already running step aside now and not at the next restart.
     if (EDITION.full) ['components', 'blocks', 'lists'].forEach((id) => this.app.plugins?.plugins?.[id]?.stepAside?.());
     this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
-    this.engine = new RaindownEngine(this.app);
+    this.engine = new RaindownEngine(this.app, { mobile: Platform.isMobile });
     this.timers = new Map();
     // Each note being written back, and whether it's been asked to again.
     this.writing = new Map();

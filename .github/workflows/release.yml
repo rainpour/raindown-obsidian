@@ -24,7 +24,7 @@ jobs:
       artifact-metadata: write
     steps:
       - uses: actions/checkout@v7
-      # 26, which has JSPI, which the smoke test runs the module without Asyncify with.
+      # 26, which has JSPI, which the smoke test runs the module with.
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -57,7 +57,7 @@ jobs:
       # Which compresses ruby.wasm's module into main.js.
       - name: Install zopfli
         run: sudo apt-get install -y zopfli
-      # ruby.wasm's downloads, and the wasi-sdk and Binaryen the module without Asyncify's built with, which bin/build
+      # ruby.wasm's downloads, and the wasi-sdk and Binaryen the module is built with, which bin/build
       # names the versions of.
       - uses: actions/cache@v5
         with:

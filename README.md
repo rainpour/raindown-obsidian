@@ -104,4 +104,5 @@ Ruby and JavaScript components get Raindown's [services](https://raindown.dev/do
 - **Files** - It reads a copy of your vault's notes, data files and `.raindown` folders, and writes only the files a note asks it to
 - **Network** - The plugin doesn't use the network unless you ask it to via endpoints, or your vault's own Ruby or JavaScript nodes in `.raindown` fetch through Raindown's services, which Obsidian sends, refusing link-local addresses as it does for endpoints
 - **Endpoints** - Run only from **Run the endpoints in this note**, and sent by Obsidian, which refuses link-local addresses, like cloud metadata at `169.254.169.254`. Unlike the CLI's curl, it follows redirects, and can't pin a name to the address it was checked at
-- **Size** - `main.js` is about 8.5 MB, as Ruby, compiled to WebAssembly, and Raindown are packed inside it, compressed, so there's nothing else to install, on desktop or mobile. It's started once a session, in the background, in about a second
+- **Size** - `main.js` is about 3 MB, as Ruby, compiled to WebAssembly, and Raindown are packed inside it, compressed, so there's nothing else to install, on desktop or mobile. It's started once a session, in the background, in about a second
+- **Needs JSPI** - Ruby waits for Obsidian with WebAssembly's JSPI, which desktop and Android have, and iPhone and iPad from iOS 27
