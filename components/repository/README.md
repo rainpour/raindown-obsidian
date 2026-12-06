@@ -67,7 +67,11 @@ If your template contains any empty lines, for example...
 <!-- :MovieReview -->
 ```
 
-## Conditions and loops
+## Templates
+
+A component template (the `MovieReview.md`) has additional template syntax available to it.
+
+### Conditions and loops
 
 A component can show a part only when a variable has a value:
 
