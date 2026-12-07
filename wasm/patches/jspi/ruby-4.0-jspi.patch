@@ -1,26 +1,26 @@
-Ruby 4.0 in WebAssembly without Asyncify, for the plugin's module for engines with JSPI, JavaScript Promise
-Integration, which scripts/ruby_wasm.rb builds with this, with the shapes
-patch, and ruby-4.0-jspi-idle-gc.patch, from a wasi-sdk with LLVM 19 or later and Binaryen 131, which bin/build
-downloads.
+Ruby 4.0 in WebAssembly without Asyncify, on JSPI, JavaScript Promise Integration, and WebAssembly exception handling.
+Built with RB_WASM_EH, with -mllvm -wasm-enable-sjlj -mexception-handling and -lsetjmp, from a wasi-sdk with LLVM 19 or
+later and Binaryen 131. scripts/ruby_wasm.rb builds the plugin's module with this and ruby-4.0-jspi-idle-gc.patch.
 
-Asyncify instruments most of Ruby's C so it can unwind and rewind the stack, for setjmp, for garbage collection to read
-its locals, and to switch Fibers, which makes all of it slower, about 1.5 to 2 times, and the module bigger. Built
-with RB_WASM_EH, and with -mllvm -wasm-enable-sjlj -mexception-handling and -lsetjmp:
+Asyncify instruments most of Ruby's C so it can unwind and rewind the stack. It does that for setjmp, for garbage
+collection to read locals and to switch Fibers, which makes Ruby about 2 times slower and the module bigger. Here:
 
-1. setjmp is wasi-libc's, from WebAssembly exception handling, in eval_intern.h, vm_core.h and gc.c, and vm_exec takes
-   Ruby's own path with it, in vm.c, with a jmp_buf of the usual size, in vm_core.h.
-2. Garbage collection scans only the stack in memory, in gc.c, and can't see WebAssembly's locals, as the configure
-   runs Binaryen's --flatten and --coalesce-locals after linking, in place of --asyncify, but not --spill-pointers,
-   which would keep every value that's live across a call on the stack there, at a cost of 15 to 25%. So
-   ruby-4.0-jspi-idle-gc.patch only collects between requests, with no Ruby on the stack.
-3. Each Fiber is a stack of JSPI's, in wasm/fiber.c: rb_wasm_jspi.switch, a WebAssembly.Suspending the worker gives,
-   suspends the stack until something switches back to it, and resumes the one switched to, or starts a new one's by
-   calling rb_wasm_jspi_fiber_start through WebAssembly.promising. So Fibers switch in Ruby the worker calls through
-   WebAssembly.promising, like rb_wasm_jspi_eval, in wasm/missing.c, which runs RbWasmJSPI.run.
-4. Ruby waits for JavaScript with RbWasmJSPI.wait, in wasm/missing.c, which rb_wasm_jspi_define defines, calling
-   rb_wasm_jspi.await, a WebAssembly.Suspending, until the promise the worker keeps by its id settles.
-5. Asyncify's functions are wasm/missing.c's, in wasm/asyncify.h, which trap, but for stopping an unwind, which nothing
-   starts. The js gem's extension imports them, and links to these.
+1. setjmp is wasi-libc's, from WebAssembly exception handling, in eval_intern.h, vm_core.h and gc.c. vm_exec takes
+   Ruby's own path with it in vm.c, with a jmp_buf of the usual size in vm_core.h.
+2. Garbage collection scans only the stack in memory, in gc.c, as it can't see WebAssembly's locals. So the configure
+   runs Binaryen's --flatten --coalesce-locals --spill-pointers after linking in place of --asyncify. That keeps each
+   value that's live across a call on the stack in memory, at a cost of 15 to 25%. With RB_WASM_IDLE_GC in cppflags
+   it doesn't spill, for ruby-4.0-jspi-idle-gc.patch, which only collects with no Ruby on the stack.
+3. Each Fiber is a JSPI stack, in wasm/fiber.c. rb_wasm_jspi.switch, a WebAssembly.Suspending import, suspends the
+   stack until something switches back to it. It resumes the stack switched to, or starts a new Fiber's by calling
+   rb_wasm_jspi_fiber_start through WebAssembly.promising. So Fibers switch only in Ruby that JavaScript called through
+   WebAssembly.promising, like rb_wasm_jspi_eval in wasm/missing.c, which calls RbWasmJSPI.run.
+4. Ruby waits for JavaScript with RbWasmJSPI.wait in wasm/missing.c, which rb_wasm_jspi_define defines. It calls
+   rb_wasm_jspi.await, a WebAssembly.Suspending import, until the promise JavaScript keeps by its id settles.
+5. Nothing unwinds to rb_wasm_rt_start, so it runs main once in wasm/runtime.c. Asyncify's functions are
+   wasm/missing.c's in wasm/asyncify.h and trap, but for stopping an unwind, which nothing starts. The js gem's
+   extension has its own loop for Asyncify, which imports them and calls rb_wasm_handle_fiber_unwind, and links to
+   these and wasm/fiber.c's, which says nothing unwound.
 
 --- a/configure
 +++ b/configure
@@ -29,7 +29,7 @@ with RB_WASM_EH, and with -mllvm -wasm-enable-sjlj -mexception-handling and -lse
  esac
  	done
 -		POSTLINK="\$(WASMOPT) --asyncify \$(wasmoptflags) -o \$@ \$@${POSTLINK:+; $POSTLINK}"
-+		POSTLINK="\$(WASMOPT) --flatten --coalesce-locals \$(wasmoptflags) -o \$@ \$@${POSTLINK:+ && $POSTLINK}"
++		POSTLINK="\$(WASMOPT) --flatten --coalesce-locals \$(if \$(findstring RB_WASM_IDLE_GC,\$(cppflags)),,--spill-pointers) \$(wasmoptflags) -o \$@ \$@${POSTLINK:+ && $POSTLINK}"
  		# wasi-libc's sys/socket.h is not compatible with -std=gnu99,
  		# so re-declare shutdown in include/ruby/missing.h
  		ac_cv_func_shutdown=no
@@ -135,14 +135,12 @@ with RB_WASM_EH, and with -mllvm -wasm-enable-sjlj -mexception-handling and -lse
  __attribute__((import_module("asyncify"), import_name("start_unwind")))
  void asyncify_start_unwind(void *buf);
  #define asyncify_start_unwind(buf) do {  \
-@@ -19,5 +31,7 @@
- void asyncify_start_rewind(void *buf);
- __attribute__((import_module("asyncify"), import_name("stop_rewind")))
+@@ -21,3 +33,5 @@
  void asyncify_stop_rewind(void);
-+
-+#endif
  
  #endif
++
++#endif
 --- a/wasm/fiber.c
 +++ b/wasm/fiber.c
 @@ -7,6 +7,53 @@
@@ -150,7 +148,6 @@ with RB_WASM_EH, and with -mllvm -wasm-enable-sjlj -mexception-handling and -lse
   */
  
 +#ifdef RB_WASM_EH
-+#include <stddef.h>
 +/*
 +  Without Asyncify, each Fiber is a stack of JSPI's, JavaScript Promise Integration: the JavaScript that instantiates
 +  Ruby gives rb_wasm_jspi.switch as a WebAssembly.Suspending, which suspends the stack that calls it, until something
@@ -188,12 +185,13 @@ with RB_WASM_EH, and with -mllvm -wasm-enable-sjlj -mexception-handling and -lse
 +    fcp->entry_point(fcp->arg0, fcp->arg1);
 +}
 +
++/* The js gem's extension has its own loop for Asyncify, which calls this, but nothing unwinds to it. */
 +void *
 +rb_wasm_handle_fiber_unwind(void (**new_fiber_entry)(void *, void *),
 +                            void **arg0, void **arg1, bool *is_new_fiber_started)
 +{
 +    *is_new_fiber_started = false;
-+    return NULL;
++    return 0;
 +}
 +#else
  #include <stdlib.h>
@@ -206,7 +204,7 @@ with RB_WASM_EH, and with -mllvm -wasm-enable-sjlj -mexception-handling and -lse
 +#endif
 --- a/wasm/missing.c
 +++ b/wasm/missing.c
-@@ -190,3 +190,47 @@
+@@ -190,3 +190,53 @@
      errno = ENOTSUP;
      return -1;
  }
@@ -245,12 +243,37 @@ with RB_WASM_EH, and with -mllvm -wasm-enable-sjlj -mexception-handling and -lse
 +    rb_define_module_function(rb_define_module("RbWasmJSPI"), "wait", rb_wasm_jspi_wait, 1);
 +}
 +
++static VALUE
++rb_wasm_jspi_run(VALUE unused)
++{
++    return rb_funcall(rb_const_get(rb_cObject, rb_intern("RbWasmJSPI")), rb_intern("run"), 0);
++}
++
 +__attribute__((export_name("rb_wasm_jspi_eval")))
 +int
 +rb_wasm_jspi_eval(void)
 +{
 +    int state = 0;
-+    rb_eval_string_protect("RbWasmJSPI.run", &state);
++    rb_protect(rb_wasm_jspi_run, Qnil, &state);
 +    return state;
 +}
 +#endif
+--- a/wasm/runtime.c
++++ b/wasm/runtime.c
+@@ -5,6 +5,10 @@
+ #include <stdlib.h>
+ 
+ int rb_wasm_rt_start(int (main)(int argc, char **argv), int argc, char **argv) {
++#ifdef RB_WASM_EH
++  /* Without Asyncify nothing unwinds to here, so main runs once. */
++  return main(argc, argv);
++#else
+   int result;
+   void *asyncify_buf;
+ 
+@@ -51,4 +55,5 @@
+     break;
+   }
+   return result;
++#endif
+ }
