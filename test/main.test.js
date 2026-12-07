@@ -1,7 +1,9 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const Module = require('node:module');
+const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 
@@ -283,6 +285,33 @@ test('starts Raindown again when a file in a .raindown folder changes, so its no
   files['.raindown/whisper.md'] = 'quiet';
   await rewrite();
   assert.deepEqual(Worker.made.map(({ terminated }) => Boolean(terminated)), [true, true, false]);
+});
+
+test('watches .raindown folders on desktop rather than listing them each request', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'raindown-watch-'));
+  fs.mkdirSync(path.join(base, '.raindown'));
+  fs.writeFileSync(path.join(base, '.raindown/shout.rb'), 'class Shout');
+  fs.writeFileSync(path.join(base, 'note.md'), '# A');
+  const { vault } = fakeVault({ 'note.md': '# A', '.raindown/shout.rb': 'class Shout' });
+  let lists = 0;
+  const list = vault.adapter.list;
+  Object.assign(vault.adapter, { getBasePath: () => base, list: (folder) => { lists++; return list(folder); } });
+  const Worker = fakeWorker(({ type }) => (type === 'start' ? { ready: true } : { output: '', warnings: [], written: [] }));
+  const engine = new RaindownEngine({ vault }, { runtime: fakeRuntime, Worker });
+  const rewrite = () => engine.rewrite({ path: 'note.md', markdown: '' }, { timeout: 1000 });
+
+  await rewrite();
+  const started = lists;
+  await rewrite();
+  await rewrite();
+  assert.equal(lists, started);
+
+  fs.writeFileSync(path.join(base, '.raindown/shout.rb'), 'class Shout; end');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  await rewrite();
+  engine.stop();
+  fs.rmSync(base, { recursive: true });
+  assert.deepEqual(Worker.made.map(({ terminated }) => Boolean(terminated)), [true, true]);
 });
 
 test("starts Raindown again after a pause once its memory's past 512 MB, or once nothing's waiting past 1 GB", async () => {

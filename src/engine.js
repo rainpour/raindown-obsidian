@@ -42,6 +42,7 @@ class RaindownEngine {
     this.memory = mobile ? MEMORY.mobile : MEMORY.desktop;
     this.pending = new Map();
     this.nextId = 1;
+    this.watchers = [];
   }
 
   // The note, { path, markdown, bare }, as Raindown writes it back, running its endpoints with execute: true, resolving
@@ -89,6 +90,7 @@ class RaindownEngine {
       await this.readFolder('', paths, nodes);
       const files = await this.readFiles(paths);
       this.nodes = nodes;
+      this.watchNodes();
       const frontMatters = Object.fromEntries(files.flatMap(([path]) => this.frontMatter(path)));
       const vaultRead = Math.round(performance.now() - began);
       this.worker.postMessage({ type: 'vault', files, frontMatters }, files.map(([, bytes]) => bytes));
@@ -122,6 +124,8 @@ class RaindownEngine {
 
   stop() {
     clearTimeout(this.restarting);
+    this.watchers.forEach((watcher) => watcher.close());
+    this.watchers = [];
     this.worker?.terminate();
     this.fail(new Error('Raindown stopped'));
     Object.assign(this, { worker: null, starting: null });
@@ -130,6 +134,7 @@ class RaindownEngine {
   // A file added or changed in the vault, by its path, which Raindown's sent if it reads it. Before it's started, it's
   // read as it starts.
   async fileChanged(path) {
+    this.nodeChanged(path);
     if (!this.starting || !mirrored(path)) return;
 
     const files = [];
@@ -139,6 +144,7 @@ class RaindownEngine {
 
   // A file or folder removed from the vault, or renamed from the path.
   async fileRemoved(path) {
+    this.nodeChanged(path);
     if (this.starting) await this.sendFiles({ removed: [path] });
   }
 
@@ -254,13 +260,41 @@ class RaindownEngine {
     return new Uint8Array(await require('fs/promises').readFile(`${base}/${path}`)).buffer;
   }
 
+  // Obsidian tells of changes to Components and fs.watch of changes to .raindown on desktop so requests needn't list them.
+  watchNodes() {
+    this.nodesStale = false;
+    this.nodesWatched = !NODES_FOLDER.startsWith('.');
+    const base = !this.nodesWatched && !this.mobile && this.app.vault.adapter.getBasePath?.();
+    if (!base) return;
+
+    try {
+      const { watch } = require('fs');
+      for (const folder of this.nodeFolders()) this.watchers.push(watch(`${base}/${folder}`, { recursive: true }, () => { this.nodesStale = true; }));
+      this.nodesWatched = true;
+    } catch (error) {
+      console.warn('Raindown checks its nodes each request as it cannot watch them', error);
+      this.watchers.forEach((watcher) => watcher.close());
+      this.watchers = [];
+    }
+  }
+
+  nodeChanged(path) {
+    if (path.split('/').includes(NODES_FOLDER)) this.nodesStale = true;
+  }
+
+  // Each folder of nodes Raindown started with such as .raindown or Projects/.raindown.
+  nodeFolders() {
+    return [...new Set([...this.nodes.keys()].map((path) => path.slice(0, path.indexOf(NODES_FOLDER) + NODES_FOLDER.length)))];
+  }
+
   // Whether a file in a .raindown folder was added, changed or removed since Raindown started, which Obsidian doesn't
   // say, as they're hidden.
   async nodesChanged() {
     if (!this.nodes) return false;
+    if (this.nodesWatched) return this.nodesStale;
 
     const now = new Map();
-    for (const folder of new Set([...this.nodes.keys()].map((path) => path.slice(0, path.indexOf(NODES_FOLDER) + NODES_FOLDER.length)))) {
+    for (const folder of this.nodeFolders()) {
       if (await this.app.vault.adapter.exists(folder)) await this.readFolder(folder, [], now);
     }
     return now.size !== this.nodes.size || [...now].some(([path, mtime]) => this.nodes.get(path) !== mtime);
