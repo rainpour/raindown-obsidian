@@ -81,12 +81,21 @@ Collecting between requests is 15 to 25% faster throughout, but its memory grows
 
 ## Running it
 
-`bench/bench.rb` reads `bench/sales.csv`, the benchmarks' year of orders, which [raindown-benchmarks](https://github.com/rainpour/raindown-benchmarks)' `Project.copy` writes to its project's `data/sales.csv`.
+`bench/bench.rb` reads `bench/sales.csv`, a year of 20,000 orders, which `bench/sales.rb` writes.
 
 ```sh
-# Ruby without gems, as today's plugin builds it and without Asyncify, into OUT/ruby
+# The year of orders, once
+ruby wasm/experiments/without-asyncify/bench/sales.rb
+
+# Stock Ruby without gems, with Asyncify and without, into OUT/ruby
 wasm/experiments/without-asyncify/build.sh build/asyncify
 WASI_SDK=.../wasi-sdk-34.0-x86_64-macos BINARYEN=.../binaryen-version_131 wasm/experiments/without-asyncify/build.sh build/jspi eh
+
+# The microbenchmark table of ruby/ruby.wasm#675, with the jumps patch from release 0.13.2, and without spilling
+git show 0.13.2:wasm/patches/ruby-4.0-wasm-jumps.patch > jumps.patch
+ASYNCIFY_PATCHES=$PWD/jumps.patch wasm/experiments/without-asyncify/build.sh build/jumps
+WASI_SDK=... BINARYEN=... IDLE=1 wasm/experiments/without-asyncify/build.sh build/idle eh
+ruby wasm/experiments/without-asyncify/table.rb build/jumps/ruby build/jspi/ruby build/idle/ruby
 
 # A benchmark, or a check against native Ruby's answers, with each
 node wasm/experiments/without-asyncify/run.js build/asyncify/ruby wasm/experiments/without-asyncify/bench hash.rb

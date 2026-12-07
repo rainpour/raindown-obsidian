@@ -5,5 +5,5 @@ data.json
 build/
 main.js
 
-# The benchmarks' year of orders, which wasm/experiments/without-asyncify/bench/bench.rb reads, from raindown-benchmarks.
+# The year of orders bench/bench.rb reads, which wasm/experiments/without-asyncify/bench/sales.rb writes.
 wasm/experiments/without-asyncify/bench/sales.csv
