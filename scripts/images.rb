@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Draws Components' and Blocks' and Live Lists' images into EDITION/repository/images with headless Chrome then
+# Draws Components' and Blocks' and Live Lists' images into editions/EDITION/images with headless Chrome then
 # shrinks them with pngquant as GitHub serves them as they are.
 #   brew install pngquant
 #   scripts/images.rb
@@ -96,7 +96,7 @@ Image = Data.define(:path, :heading, :caption, :panes, :between) do
   end
 end
 
-def image_path(edition, number) = File.join(ROOT, edition, 'repository', 'images', "#{number}.png")
+def image_path(edition, number) = File.join(ROOT, 'editions', edition, 'images', "#{number}.png")
 def directive(text) = %(<span class="d">#{CGI.escapeHTML(text)}</span>)
 def output(html) = %(<div class="out">#{html}</div>)
 def links(*names) = "<ul>#{names.map { "<li>#{it}</li>" }.join}</ul>"

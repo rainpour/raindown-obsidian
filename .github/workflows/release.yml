@@ -126,7 +126,7 @@ jobs:
             )
           done
 
-  # Components' and Blocks' and Lists' repositories' own files like their READMEs from EDITION/repository on each push to main, so a
+  # Components' and Blocks' and Lists' repositories' own files like their READMEs from editions/EDITION on each push to main, so a
   # change to them is there in a minute rather than at the next release, which copies the plugin's source there too.
   editions:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

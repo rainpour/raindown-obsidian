@@ -270,8 +270,8 @@ end
 
 write_main(File.join(ROOT, 'main.js'), sources)
 
-# Components and Blocks and Lists, the same but for their editions, each in build/ with its manifest at the plugin's version.
-version = JSON.parse(File.read(File.join(ROOT, 'manifest.json'))).fetch('version')
+# Components and Blocks and Lists, the same but for their editions, each in build/ with the root manifest but its own id and name and description.
+root_manifest = JSON.parse(File.read(File.join(ROOT, 'manifest.json')))
 %w[components blocks lists].each do |name|
   built = edition.sub("const BUILT = 'full';", "const BUILT = '#{name}';")
   abort "src/edition.js no longer names the edition it's built as with const BUILT = 'full';" if built == edition
@@ -279,8 +279,8 @@ version = JSON.parse(File.read(File.join(ROOT, 'manifest.json'))).fetch('version
   root = packed_root(name, folder)
   write_main(File.join(folder, 'main.js'),
              sources.merge('./edition' => built, './runtime' => "module.exports = #{JSON.generate(runtime.merge(root))};"))
-  manifest = JSON.parse(File.read(File.join(ROOT, name, 'manifest.json')))
-  File.write(File.join(folder, 'manifest.json'), "#{JSON.pretty_generate({ 'id' => manifest['id'], 'name' => manifest['name'], 'version' => version, **manifest.except('id', 'name') })}\n")
+  manifest = root_manifest.merge(JSON.parse(File.read(File.join(ROOT, 'editions', name, 'manifest.json'))))
+  File.write(File.join(folder, 'manifest.json'), "#{JSON.pretty_generate(manifest)}\n")
   FileUtils.cp(File.join(ROOT, 'styles.css'), folder)
 end
 puts format('Built main.js: %.2f MB, Components\' %.2f MB, Blocks\' %.2f MB and Lists\' %.2f MB, with ruby.wasm\'s module of %.2f MB',

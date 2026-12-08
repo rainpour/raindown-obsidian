@@ -1,9 +1,0 @@
-{
-  "id": "lists",
-  "name": "Live Lists",
-  "minAppVersion": "1.4.0",
-  "description": "Lists that keep themselves up to date. List the notes in a folder, with a tag or from a base as plain Markdown, so AI agents and GitHub and other apps read the list and not a query.",
-  "author": "Raindown",
-  "authorUrl": "https://raindown.dev",
-  "isDesktopOnly": false
-}
