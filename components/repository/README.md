@@ -2,7 +2,7 @@
 
 Components are snippets of Markdown you repeat across notes and want to keep the same. Write a component once and give it different arguments in each note. Edit it and every copy updates, so you can change a layout, a callout or a block of boilerplate across your whole vault in one place.
 
-![A MovieReview component written once and used three times in a note](https://raw.githubusercontent.com/rainpour/obsidian-components/HEAD/images/1.png)
+![A Book component written once and used three times in a note](https://raw.githubusercontent.com/rainpour/obsidian-components/HEAD/images/1.png)
 
 Use components for cards, callouts, disclaimers, headers, footers, navigation, project status, badges and any snippet you repeat across notes.
 
@@ -10,14 +10,15 @@ Use components for cards, callouts, disclaimers, headers, footers, navigation, p
 
 Run **New component** from the command palette. It makes a note in a `Components` folder which you rename to what it's for. A component's name starts with a capital letter and has no spaces.
 
-For example, rename it to `MovieReview` so it's at `Components/MovieReview.md`, and write:
+For example, rename it to `Book` so it's at `Components/Book.md`, and write a template that finds a book's cover from its ISBN:
 
 ```md
 ---
 rating: 0
 ---
 
-**{title}** · {rating}/5
+![{title}|80](https://covers.openlibrary.org/b/isbn/{isbn}-M.jpg)
+★ {rating}/5 · **{title}**
 ```
 
 Variables are lowercase or <abbr title="Lowercase with underscores instead of spaces">snake case</abbr> and surrounded by braces `{}`. Front matter properties of the same name give your variables default values.
@@ -27,17 +28,18 @@ Variables are lowercase or <abbr title="Lowercase with underscores instead of sp
 In any note write the component's name followed by a `:` then any arguments like so:
 
 ```md
-MovieReview: title: Dune rating: 5
+Book: title: Dune isbn: 9780441172719 rating: 5
 ```
 
 The component will produce output beneath based on the template you defined:
 
 ```md
-MovieReview: title: Dune rating: 5
-**Dune** · 5/5
+Book: title: Dune isbn: 9780441172719 rating: 5
+![Dune|80](https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg)
+★ 5/5 · **Dune**
 ```
 
-Change a value and output is updated. Edit the `MovieReview` component and every note that uses it is updated.
+Change a value and output is updated. Edit the `Book` component and every note that uses it is updated.
 
 Variables work in the note too so you can do:
 
@@ -46,27 +48,28 @@ Variables work in the note too so you can do:
 rating: 4
 ---
 
-MovieReview: title: Dune rating: {rating}
-**Dune** · 4/5
+Book: title: Dune isbn: 9780441172719 rating: {rating}
+![Dune|80](https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg)
+★ 4/5 · **Dune**
 ```
 
 ## Multi-line output
 
 If your template contains any empty lines, for example...
 ```md
-**{title}**
+![{title}|80](https://covers.openlibrary.org/b/isbn/{isbn}-M.jpg)
             <-- Empty line here.
-{rating}/5
+★ {rating}/5 · **{title}**
 ```
 
 ...then the component needs to be used with HTML comment syntax so that the component can tell where its output starts and ends. So that multi-line output becomes:
 
 ```md
-<!-- MovieReview: title: Dune rating: 5 -->
-**Dune**
+<!-- Book: title: Dune isbn: 9780441172719 rating: 5 -->
+![Dune|80](https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg)
 
-5/5
-<!-- :MovieReview -->
+★ 5/5 · **Dune**
+<!-- :Book -->
 ```
 
 ## Why Components
@@ -86,17 +89,17 @@ Put simply, components are like embeds (`![[Footer]]`) that take arguments. They
 
 ## Templates
 
-A component template (the `MovieReview.md`) has an optional and additional template syntax available to it.
+A component template (the `Book.md`) has an optional and additional template syntax available to it.
 
 ### Conditions and loops
 
 A component can show a part only when a variable has a value:
 
 ```md
-**{title}**<{ if: director }> by {director}<{ :if }>
+**{title}**<{ if: author }> by {author}<{ :if }>
 ```
 
-An empty variable is false, so `MovieReview: title: Dune` leaves the director out.
+An empty variable is false, so `Book: title: Dune` leaves the author out.
 
 A component can repeat a part for each item in a list. Give the list in front matter:
 
@@ -122,7 +125,8 @@ A slot shows content from the note inside the component. Put `<{ :slot }>` in th
 rating: 0
 ---
 
-**{title}** · {rating}/5
+![{title}|80](https://covers.openlibrary.org/b/isbn/{isbn}-M.jpg)
+★ {rating}/5 · **{title}**
 
 <{ :slot }>
 ```
@@ -130,16 +134,16 @@ rating: 0
 Then use the component with `<{ }>` tags and write the content between them:
 
 ```md
-<{ MovieReview: title: 'Dune' rating: 5 }>
-Slow, *huge* and worth seeing on the biggest screen you can find.
-<{ :MovieReview }>
+<{ Book: title: 'Dune' isbn: '9780441172719' rating: 5 }>
+Slow to start, *huge* by the end and worth every page.
+<{ :Book }>
 ```
 
 > **Note:** Now here's where things get weird. Notice that we're now using `<{ }>` syntax in a *note* rather than in a  *template*. The `<{ }>` will not output inline in to a page, it will only appear in HTML output/preview. Just FYI.
 
 Text in `<{ }>` tags needs quotes, like `'Dune'`. A word without quotes is read as a variable.
 
-Slots show in reading view and aren't written into the note. A component used like `MovieReview:` or `<!-- MovieReview: -->` has no slot, so `<{ :slot }>` shows nothing.
+Slots show in reading view and aren't written into the note. A component used like `Book:` or `<!-- Book: -->` has no slot, so `<{ :slot }>` shows nothing.
 
 ## Advanced usage
 

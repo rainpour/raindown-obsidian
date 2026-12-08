@@ -51,6 +51,9 @@ CSS = <<~CSS
   .title{font-size:40px;font-weight:700;margin-bottom:18px}
   .raw{font-family:'SF Mono',Menlo,monospace;font-size:29px;color:#59636e}
   .x{color:#cf222e;font-size:28px;margin-top:12px}
+  .cover{width:60px;border-radius:4px;vertical-align:top}
+  .code{overflow-wrap:anywhere}
+  .tight .d,.tight .code{font-size:23px}.tight .d{white-space:nowrap}
 CSS
 
 # A note's window in Obsidian or on GitHub.
@@ -101,19 +104,23 @@ def link(name) = "<a>#{name}</a>"
 def changed(html) = %(<span class="new">#{html}</span>)
 
 def components
-  template = ->(line) { %(<div class="fm">---<br>rating: 0<br>---</div><div class="gap"></div><span class="code">#{line}</span>) }
-  reviews = ->(shown) { [%w[Dune 5], %w[Arrival 4], %w[Heat 5]].map { |title, rating| directive("MovieReview: title: #{title} rating: #{rating}") + output(shown.call(title, rating)) }.join }
-  wrapped = ->(title, rating) { directive("<!-- MovieReview: title: #{title} rating: #{rating} -->") + output("<b>#{title}</b> · #{rating}/5") + directive('<!-- :MovieReview -->') + '<div class="gap"></div>' }
+  books = [%w[Dune 9780441172719 5], %w[Piranesi 9781635575637 4], %w[Hyperion 9780553283686 5]]
+  cover_url = 'https://covers.openlibrary.org/b/isbn/{isbn}-M.jpg'
+  cover = ->(isbn) { %(<img class="cover" src="#{cover_url.sub("{isbn}", isbn)}">) }
+  star = ->(title, rating) { "★ #{rating}/5 · <b>#{title}</b>" }
+  template = ->(*lines) { %(<div class="tight"><div class="fm">---<br>rating: 0<br>---</div><div class="gap"></div><span class="code">#{lines.join("<br>")}</span></div>) }
+  uses = ->(shown, count = 3, isbn: true) { %(<div class="tight">) + books.first(count).map { |title, number, rating| directive("Book: title: #{title}#{" isbn: #{number}" if isbn} rating: #{rating}") + output(shown.call(title, number, rating)) }.join + '</div>' }
+  wrapped = ->(title, isbn, rating) { directive("<!-- Book: title: #{title} isbn: #{isbn} rating: #{rating} -->") + output("#{cover.call(isbn)}<br>#{star.call(title, rating)}") + directive('<!-- :Book -->') + %(<div class="gap"></div>) }
   [
     Image.arrow(image_path('components', 1), 'Write a snippet <em>once</em>', 'A component is a note in your `Components` folder with `{variables}` in it.',
-                Pane.obsidian('Components/MovieReview.md', template.call('**{title}** · {rating}/5')),
-                Pane.obsidian('Watched in 2026.md', reviews.call(->(title, rating) { "<b>#{title}</b> · #{rating}/5" }))),
-    Image.arrow(image_path('components', 2), 'Edit it and <em>every note</em> updates', 'Change the component and each use of it is written again.',
-                Pane.obsidian('Components/MovieReview.md', template.call(changed('★ {rating}/5 · **{title}**'))),
-                Pane.obsidian('Watched in 2026.md', reviews.call(->(title, rating) { changed("★ #{rating}/5 · <b>#{title}</b>") }))),
+                Pane.obsidian('Components/Book.md', template.call('★ {rating}/5 · **{title}**')),
+                Pane.obsidian('Read in 2026.md', uses.call(->(title, _isbn, rating) { star.call(title, rating) }, isbn: false), wide: true)),
+    Image.arrow(image_path('components', 2), 'Edit it and <em>every note</em> updates', 'Add a book cover to the component and each use of it is written again.',
+                Pane.obsidian('Components/Book.md', template.call(changed("![{title}|80](#{cover_url})"), '★ {rating}/5 · **{title}**')),
+                Pane.obsidian('Read in 2026.md', uses.call(->(title, isbn, rating) { changed(cover.call(isbn)) + '<br>' + star.call(title, rating) }, 2), wide: true)),
     Image.arrow(image_path('components', 3), 'Plain Markdown <em>everywhere</em>', 'Wrapped in a comment only the output shows on GitHub and in other apps.',
-                Pane.obsidian('Watched in 2026.md', wrapped.call('Dune', 5) + wrapped.call('Arrival', 4), wide: true),
-                Pane.github('Watched in 2026.md', '<p><b>Dune</b> · 5/5</p><div class="gap"></div><p><b>Arrival</b> · 4/5</p>'))
+                Pane.obsidian('Read in 2026.md', %(<div class="tight">#{wrapped.call(*books[0])}#{wrapped.call(*books[1])}</div>), wide: true),
+                Pane.github('Read in 2026.md', books.first(2).map { |title, isbn, rating| "<p>#{cover.call(isbn)} #{star.call(title, rating)}</p>" }.join(%(<div class="gap"></div>))))
   ]
 end
 
