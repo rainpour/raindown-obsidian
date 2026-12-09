@@ -192,6 +192,30 @@ function directiveLines(text, tokens) {
   });
 }
 
+// Each component's output as { name, first, last } lines from 0 to its end tag or bare to the next blank line.
+function componentOutputs(text, tokens) {
+  const lines = text.split('\n');
+  const lineAt = (offset) => text.slice(0, offset).split('\n').length - 1;
+  const ends = tokens.filter(({ type }) => type === 'end').map(({ from, to }) => ({ name: text.slice(from + 1, to), line: lineAt(from) }));
+
+  return tokens.filter(({ from, type }) => type === 'name' && /[A-Z]/.test(text[from])).flatMap(({ from, to }) => {
+    const [name, open] = [text.slice(from, to - 1), lineAt(from)];
+    const before = lines[open].slice(0, from - text.lastIndexOf('\n', from - 1) - 1);
+    if (before.includes('<{')) return [];
+    if (before.includes('<!--')) {
+      const close = ends.find((end) => end.name === name && end.line > open)?.line;
+      return close > open + 1 ? [{ name, first: open + 1, last: close - 1 }] : [];
+    }
+
+    let [last, fence] = [open, null];
+    while (last + 1 < lines.length && (fence || lines[last + 1].trim())) {
+      const marker = /^ {0,3}(`{3,}|~{3,})/.exec(lines[++last])?.[1];
+      if (marker && (!fence || (marker[0] === fence[0] && marker.length >= fence.length))) fence = fence ? null : marker;
+    }
+    return last > open ? [{ name, first: open + 1, last }] : [];
+  });
+}
+
 // How long to wait after a key, before writing back.
 function typingDelay(editor) {
   const { line, ch } = editor.getCursor();
@@ -290,6 +314,7 @@ function highlighting(plugin) {
     error: Decoration.line({ class: 'cm-raindown-error' }),
     table: Decoration.line({ class: 'cm-raindown-table' })
   };
+  const outputStyles = { border: Decoration.line({ class: 'cm-raindown-output-border' }) };
   const notSpellChecked = Decoration.mark({ attributes: { spellcheck: 'false' } });
   const errorFor = (view) => plugin.errors.get(view.state.field(editorInfoField, false)?.file?.path) ?? null;
   const decorate = (view) => {
@@ -303,7 +328,12 @@ function highlighting(plugin) {
     }));
     const tokens = directiveTokens(markdown, options);
     const unchecked = directiveLines(markdown, tokens).map((line) => ({ ...line, decoration: notSpellChecked }));
-    const ranges = [...tokens, ...tableLines(markdown), ...buttons, ...unchecked];
+    const outputs = componentOutputs(markdown, tokens).flatMap(({ name, first, last }) => {
+      const decoration = outputStyles[plugin.componentStyle(name)];
+      if (!decoration) return [];
+      return Array.from({ length: last - first + 1 }, (_, index) => ({ from: view.state.doc.line(first + index + 1).from, decoration }));
+    });
+    const ranges = [...tokens, ...tableLines(markdown), ...buttons, ...unchecked, ...outputs];
     if (line && line <= view.state.doc.lines) ranges.unshift({ from: view.state.doc.line(line).from, type: 'error' });
 
     for (const { from, to, type, decoration } of ranges.sort((a, b) => a.from - b.from || (a.to ?? -1) - (b.to ?? -1))) {
@@ -610,6 +640,12 @@ class RaindownPlugin extends Plugin {
   // bare everywhere, by their names, which componentNames keeps.
   editingOptions() {
     return { bare: this.settings.bareSyntax, components: [...BARE_BUILT_INS, ...(this.componentNames ?? [])] };
+  }
+
+  // A component's style from its front matter like style: none and border when it sets no style.
+  componentStyle(name) {
+    const file = EDITION.componentFolders.map((folder) => this.app.vault.getAbstractFileByPath(`${folder}/${name}.md`)).find(Boolean);
+    return (file && this.app.metadataCache.getFileCache(file)?.frontmatter?.style) || 'border';
   }
 
   // The names of the vault's components, read again when its folder changes, so their bare directives are known, or
@@ -924,7 +960,7 @@ class RaindownSettingTab extends PluginSettingTab {
 module.exports = RaindownPlugin;
 Object.assign(module.exports, {
   alignTables, applyRewrite, blockCommentChanges, carriedOnCell, cellToggleAt, changedLines, changedRange, changeOutsideHistory,
-  directiveLines, DirectiveSuggest, directiveTokens, enteredCell, errorLine, hasDirectives, inFixedCell, inFormulaCell,
+  componentOutputs, directiveLines, DirectiveSuggest, directiveTokens, enteredCell, errorLine, hasDirectives, inFixedCell, inFormulaCell,
   movedCursor, onDirectiveLine, orphanedRows, rowDeletions, tabbedCell, tableAlignment, tableAlignmentChanges, tableFiles,
   tableLines, markSections, sectionMarkdown, vaultPath
 });

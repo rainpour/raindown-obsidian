@@ -29,3 +29,5 @@
 /* A row carrying on the one above, an expanded cell's text, has its |+ and pipes in the accent colour, so it's plain
    it's part of it. */
 .markdown-source-view.mod-cm6 .cm-raindown-table-expansion { color: var(--text-accent); font-weight: var(--font-normal); }
+/* A component's output with a border on its left by default so it's plain Raindown writes it. */
+.markdown-source-view.mod-cm6 .cm-raindown-output-border { box-shadow: inset 3px 0 hsla(var(--interactive-accent-hsl), 0.5); padding-inline-start: var(--size-4-3); }

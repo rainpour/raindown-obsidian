@@ -401,6 +401,14 @@ test('highlights bare directives only where they write back, and not in code or 
   assert.deepEqual(highlighted('```\n<!-- toc: -->\n```\n`<{ :toc }>` <!-- :toc -->\n'), [[':toc', 'end']]);
 });
 
+test('finds each component output to its end tag or bare to the next blank line with fenced code kept whole', () => {
+  const outputs = (text) => RaindownPlugin.componentOutputs(text, RaindownPlugin.directiveTokens(text, { components: ['Book', 'Card'] }));
+  assert.deepEqual(outputs('Book: title: Dune\n**Dune**\n★ 5/5\n\nAfter\n'), [{ name: 'Book', first: 1, last: 2 }]);
+  assert.deepEqual(outputs('<!-- Book: title: Dune -->\nA\n\nB\n<!-- :Book -->\n'), [{ name: 'Book', first: 1, last: 3 }]);
+  assert.deepEqual(outputs('Card:\n```\nA\n\nB\n```\n\nAfter\n'), [{ name: 'Card', first: 1, last: 5 }]);
+  assert.deepEqual(outputs('Book:\n\n<!-- Card: --><!-- :Card -->\n<{ Book: }>\nslot\n<{ :Book }>\ntoc:\nA\n'), []);
+});
+
 test('writes back every note with directives, and says how many changed', async () => {
   const notes = { 'a.md': '# A\n\n<!-- toc: -->\n<!-- :toc -->\n', 'b.md': '# B\n', 'c.md': '# C\n\n<!-- list: -->\n' };
   const { raindown } = await plugin();
